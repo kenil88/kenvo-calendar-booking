@@ -1,21 +1,18 @@
-.kenvo-cb-editor__placeholder {
-	border: 1px dashed #c3c4c7;
-	border-radius: 8px;
-	padding: 32px 24px;
-	text-align: center;
-	background: #f6f7f7;
-	color: #1e1e1e;
+/* The preview uses the front-end styles; it is a picture, not a working form. */
+
+.kenvo-cb-editor .kenvo-cb__app {
+	pointer-events: none;
+	user-select: none;
 }
 
-.kenvo-cb-editor__placeholder .dashicons {
-	display: block;
-	margin: 0 auto 8px;
-	font-size: 36px;
-	width: 36px;
-	height: 36px;
+.kenvo-cb-editor .kenvo-cb__mock-select {
+	padding: 8px 10px;
+	border: 1px solid var(--_border);
+	border-radius: var(--_control);
+	font-size: 0.875em;
 }
 
-.kenvo-cb-editor__placeholder p {
-	margin: 8px 0 0;
-	color: #50575e;
+.kenvo-cb-editor .kenvo-cb__slot {
+	display: grid;
+	place-items: center;
 }

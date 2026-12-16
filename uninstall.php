@@ -43,6 +43,8 @@ $wpdb->query(
 );
 // phpcs:enable
 
+delete_metadata( 'user', 0, 'kenvo_cb_welcome_dismissed', '', true );
+
 foreach ( array( 'kenvo_cb_settings', 'kenvo_cb_google_tokens', 'kenvo_cb_db_version', 'kenvo_cb_busy_version', 'kenvo_cb_default_meeting_type' ) as $kenvo_cb_option ) {
 	delete_option( $kenvo_cb_option );
 }

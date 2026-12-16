@@ -17,6 +17,10 @@
 		"meetingType": {
 			"type": "string",
 			"default": ""
+		},
+		"accentColor": {
+			"type": "string",
+			"default": ""
 		}
 	},
 	"supports": {
@@ -33,6 +37,6 @@
 		}
 	},
 	"editorScript": "file:./index.js",
-	"editorStyle": "file:./editor.css",
+	"editorStyle": [ "kenvo-cb-frontend", "file:./editor.css" ],
 	"render": "file:./render.php"
 }

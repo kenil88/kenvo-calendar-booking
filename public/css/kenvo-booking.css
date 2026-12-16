@@ -1,237 +1,565 @@
-/* Kenvo Calendar Booking – front end. Override --kenvo-cb-accent in your theme to rebrand. */
+/*
+ * Kenvo Calendar Booking – front end.
+ *
+ * Set these on .kenvo-cb-booking (or any parent) in your theme to rebrand:
+ *   --kenvo-cb-accent   Main colour. Default #2563eb.
+ *   --kenvo-cb-radius   Corner radius of the card. Default 16px.
+ *   --kenvo-cb-font     Font family. Default: inherited from the theme.
+ *
+ * Colours derive from the accent and the inherited text colour, so the widget
+ * follows light and dark themes and the block's colour settings. The accent is only
+ * used as a fill, never as a text colour, because its contrast is not known.
+ */
 
-.kenvo-cb-booking {
-	--kenvo-cb-accent: #2563eb;
-	--kenvo-cb-accent-soft: rgba(37, 99, 235, 0.1);
-	--kenvo-cb-border: rgba(0, 0, 0, 0.12);
-	--kenvo-cb-muted: rgba(0, 0, 0, 0.55);
-	max-width: 460px;
+.kenvo-cb-booking.kenvo-cb-booking {
+	container: kenvo-cb / inline-size;
 	box-sizing: border-box;
+	width: 100%;
+	border-radius: var(--kenvo-cb-radius, 16px);
+}
+
+/* Repeated class: block themes set their own max-width for content and wide blocks. */
+.kenvo-cb-booking.kenvo-cb-booking.kenvo-cb-booking:not(.alignfull) {
+	max-width: 960px;
 }
 
 .kenvo-cb-booking *,
 .kenvo-cb-booking *::before,
 .kenvo-cb-booking *::after {
-	box-sizing: inherit;
+	box-sizing: border-box;
 }
 
 .kenvo-cb__app {
-	border: 1px solid var(--kenvo-cb-border);
-	border-radius: 12px;
-	padding: 20px;
+	--_accent: var(--kenvo-cb-accent, #2563eb);
+	--_on-accent: var(--kenvo-cb-on-accent, #fff);
+	--_radius: var(--kenvo-cb-radius, 16px);
+	--_control: min(10px, var(--_radius));
+	--_soft: rgba(37, 99, 235, 0.14);
+	--_border: rgba(127, 127, 127, 0.3);
+	--_field: rgba(127, 127, 127, 0.9);
+	--_muted: inherit;
+	--_fill: rgba(127, 127, 127, 0.14);
+
+	display: grid;
+	grid-template-columns: minmax(0, 35fr) minmax(0, 65fr);
+	max-width: 960px;
+	margin-inline: auto;
+	border: 1px solid var(--_border);
+	border-radius: var(--_radius);
+	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 12px 32px -12px rgba(0, 0, 0, 0.16);
+	font-family: var(--kenvo-cb-font, inherit);
+	font-size: 16px;
+	line-height: 1.5;
 }
 
-.kenvo-cb__step {
-	margin: 0 0 8px;
-	font-size: 0.8em;
-	letter-spacing: 0.05em;
-	text-transform: uppercase;
-	color: var(--kenvo-cb-muted);
+@supports (color: color-mix(in srgb, red, blue)) {
+	.kenvo-cb__app {
+		--_soft: color-mix(in srgb, var(--_accent) 16%, transparent);
+		--_border: color-mix(in srgb, currentColor 16%, transparent);
+		--_field: color-mix(in srgb, currentColor 60%, transparent);
+		--_muted: color-mix(in srgb, currentColor 74%, transparent);
+		--_fill: color-mix(in srgb, currentColor 9%, transparent);
+	}
+}
+
+/* No JavaScript: the <noscript> message replaces the loading state. */
+@media (scripting: none) {
+	.kenvo-cb__app {
+		display: none;
+	}
+}
+
+.kenvo-cb__app.is-types {
+	display: block;
+}
+
+.kenvo-cb__aside {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	min-width: 0;
+	padding: 28px 24px;
+	border-inline-end: 1px solid var(--_border);
+}
+
+.kenvo-cb__main {
+	min-width: 0;
+	padding: 28px 24px;
+}
+
+.kenvo-cb__app,
+.kenvo-cb__main,
+.kenvo-cb__times {
+	scroll-margin-top: 48px;
+}
+
+.kenvo-cb__app :is(h3, h4, p, ul) {
+	margin: 0;
+	padding: 0;
+}
+
+.kenvo-cb__app :is(h3, h4) {
+	color: inherit;
+	font-family: inherit;
+	font-weight: 600;
+	letter-spacing: normal;
+	line-height: 1.3;
+	text-transform: none;
+	overflow-wrap: anywhere;
+}
+
+.kenvo-cb__app [tabindex="-1"]:focus {
+	outline: none;
+}
+
+.kenvo-cb__icon {
+	flex: none;
+	width: 18px;
+	height: 18px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 2;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+.kenvo-cb__sr {
+	position: absolute !important;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+.kenvo-cb__probe {
+	display: none;
+	background-color: var(--_accent);
+}
+
+/* ---------- controls: reset theme button styles ---------- */
+
+.kenvo-cb__app button,
+.kenvo-cb__app button:hover,
+.kenvo-cb__app button:focus {
+	margin: 0;
+	padding: 0;
+	min-width: 0;
+	min-height: 0;
+	border: 0;
+	background: none;
+	box-shadow: none;
+	color: inherit;
+	font: inherit;
+	letter-spacing: normal;
+	text-decoration: none;
+	text-transform: none;
+	cursor: pointer;
+}
+
+.kenvo-cb__app :is(button, a, input, select, textarea):focus-visible {
+	outline: 2px solid currentColor;
+	outline-offset: 2px;
+}
+
+/* ---------- left panel ---------- */
+
+.kenvo-cb__app .kenvo-cb__title {
+	font-size: 1.375em;
+}
+
+.kenvo-cb__app .kenvo-cb__name {
+	font-size: 1.125em;
+}
+
+.kenvo-cb__title + .kenvo-cb__name {
+	color: var(--_muted);
+}
+
+.kenvo-cb__app .kenvo-cb__meta {
+	display: grid;
+	gap: 8px;
+	list-style: none;
+	color: var(--_muted);
+	font-size: 0.9375em;
+}
+
+.kenvo-cb__app .kenvo-cb__meta li {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin: 0;
+}
+
+.kenvo-cb__badge {
+	padding: 1px 10px;
+	border-radius: 999px;
+	background: var(--_soft);
+	font-size: 0.9em;
+	font-weight: 500;
+}
+
+.kenvo-cb__description {
+	color: var(--_muted);
+	font-size: 0.9375em;
+	overflow-wrap: anywhere;
+	white-space: pre-line;
+}
+
+.kenvo-cb__tz {
+	margin-top: auto;
+	padding-top: 12px;
+}
+
+.kenvo-cb__tz label {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin: 0 0 6px;
+	color: var(--_muted);
+	font-size: 0.875em;
+	font-weight: 500;
+}
+
+.kenvo-cb__app :is(select, textarea, input:not([type="checkbox"])) {
+	display: block;
+	width: 100%;
+	max-width: 100%;
+	margin: 0;
+	padding: 10px 12px;
+	border: 1px solid var(--_field);
+	border-radius: var(--_control);
+	background-color: transparent;
+	box-shadow: none;
+	color: inherit;
+	font: inherit;
+	line-height: 1.4;
+}
+
+.kenvo-cb__app .kenvo-cb__tz select {
+	padding: 8px 10px;
+	font-size: 0.875em;
+	text-overflow: ellipsis;
+}
+
+/* Native menus stay light, so inherited light text would vanish in them. */
+.kenvo-cb__app :is(option, optgroup) {
+	background: #fff;
+	color: #1e1e1e;
+}
+
+.kenvo-cb__app .kenvo-cb__back,
+.kenvo-cb__app .kenvo-cb__back:hover,
+.kenvo-cb__app .kenvo-cb__back:focus {
+	display: inline-flex;
+	align-items: center;
+	align-self: flex-start;
+	gap: 4px;
+	padding: 4px 10px 4px 4px;
+	border-radius: 999px;
+	font-size: 0.9375em;
+	font-weight: 500;
+}
+
+.kenvo-cb__app .kenvo-cb__back:hover {
+	background: var(--_fill);
+}
+
+/* ---------- calendar ---------- */
+
+.kenvo-cb__pick {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 24px;
+}
+
+.kenvo-cb__calendar {
+	width: 100%;
+	max-width: 420px;
+	margin-inline: auto;
 }
 
 .kenvo-cb__header {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
+	gap: 8px;
 	margin-bottom: 12px;
 }
 
-.kenvo-cb__month,
-.kenvo-cb__date {
-	margin: 0 0 12px;
-	font-size: 1.1em;
+.kenvo-cb__app .kenvo-cb__month {
+	font-size: 1.0625em;
+	text-align: center;
 }
 
-.kenvo-cb__header .kenvo-cb__month {
-	margin: 0;
-}
-
-.kenvo-cb__nav {
-	width: 36px;
-	height: 36px;
-	border: 1px solid var(--kenvo-cb-border);
+.kenvo-cb__app .kenvo-cb__nav,
+.kenvo-cb__app .kenvo-cb__nav:hover,
+.kenvo-cb__app .kenvo-cb__nav:focus {
+	display: grid;
+	place-items: center;
+	flex: none;
+	width: 40px;
+	height: 40px;
 	border-radius: 50%;
-	background: transparent;
-	color: inherit;
-	font-size: 1.3em;
-	line-height: 1;
-	cursor: pointer;
 }
 
-.kenvo-cb__nav:disabled {
+.kenvo-cb__app .kenvo-cb__nav:hover {
+	background: var(--_fill);
+}
+
+.kenvo-cb__app .kenvo-cb__nav[aria-disabled="true"] {
+	background: none;
 	opacity: 0.3;
 	cursor: default;
 }
 
-.kenvo-cb__grid {
+[dir="rtl"] .kenvo-cb__app :is(.kenvo-cb__nav, .kenvo-cb__back, .kenvo-cb__type-arrow) .kenvo-cb__icon {
+	transform: scaleX(-1);
+}
+
+.kenvo-cb__row {
 	display: grid;
-	grid-template-columns: repeat(7, 1fr);
+	grid-template-columns: repeat(7, minmax(0, 1fr));
 	gap: 4px;
-	text-align: center;
+	margin-bottom: 4px;
 }
 
 .kenvo-cb__dow {
-	font-size: 0.75em;
-	color: var(--kenvo-cb-muted);
 	padding-bottom: 4px;
+	color: var(--_muted);
+	font-size: 0.75em;
+	font-weight: 500;
+	overflow: hidden;
+	text-align: center;
 }
 
-.kenvo-cb__day {
+.kenvo-cb__cell {
+	display: grid;
+	place-items: center;
+}
+
+.kenvo-cb__app .kenvo-cb__day,
+.kenvo-cb__app .kenvo-cb__day:hover,
+.kenvo-cb__app .kenvo-cb__day:focus {
+	display: grid;
+	place-items: center;
+	width: 100%;
+	max-width: 48px;
 	aspect-ratio: 1;
+	border-radius: 50%;
+	font-size: 0.9375em;
+	font-variant-numeric: tabular-nums;
+	line-height: 1;
+}
+
+.kenvo-cb__app .kenvo-cb__day[aria-disabled="true"] {
+	opacity: 0.45;
+	cursor: default;
+}
+
+.kenvo-cb__app .kenvo-cb__day.is-today {
+	box-shadow: inset 0 0 0 2px currentColor;
+}
+
+.kenvo-cb__app .kenvo-cb__day.is-available {
+	background: var(--_soft);
+	font-weight: 600;
+	transition: background-color 0.15s, box-shadow 0.15s;
+}
+
+.kenvo-cb__app .kenvo-cb__day.is-available.is-today,
+.kenvo-cb__app .kenvo-cb__day.is-available:hover {
+	box-shadow: inset 0 0 0 2px var(--_accent);
+}
+
+.kenvo-cb__app .kenvo-cb__day.is-selected,
+.kenvo-cb__app .kenvo-cb__day.is-selected:hover {
+	background: var(--_accent);
+	box-shadow: none;
+	color: var(--_on-accent);
+}
+
+/* ---------- times ---------- */
+
+.kenvo-cb__times {
+	display: none;
+	min-width: 0;
+}
+
+.kenvo-cb__pick.is-open .kenvo-cb__times {
+	display: block;
+	animation: kenvo-cb-in 0.25s ease-out;
+}
+
+.kenvo-cb__app .kenvo-cb__date {
 	display: flex;
 	align-items: center;
-	justify-content: center;
-	border-radius: 50%;
-	font-size: 0.95em;
-	color: var(--kenvo-cb-muted);
-	opacity: 0.6;
-}
-
-button.kenvo-cb__day {
-	border: 0;
-	padding: 0;
-	font: inherit;
-	cursor: pointer;
-}
-
-.kenvo-cb__day.is-available {
-	background: var(--kenvo-cb-accent-soft);
-	color: var(--kenvo-cb-accent);
-	font-weight: 600;
-	opacity: 1;
-}
-
-.kenvo-cb__day.is-available:hover,
-.kenvo-cb__day.is-available:focus-visible {
-	background: var(--kenvo-cb-accent);
-	color: #fff;
+	min-height: 40px;
+	margin-bottom: 12px;
+	font-size: 0.9375em;
 }
 
 .kenvo-cb__slots {
 	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
 	gap: 8px;
 }
 
-.kenvo-cb__slot,
-.kenvo-cb__submit {
-	padding: 10px 12px;
-	border: 1px solid var(--kenvo-cb-accent);
-	border-radius: 8px;
-	background: transparent;
-	color: var(--kenvo-cb-accent);
-	font: inherit;
+.kenvo-cb__app .kenvo-cb__slot-date {
+	margin-top: 4px;
+	color: var(--_muted);
+	font-size: 0.8125em;
+	font-weight: 500;
+}
+
+.kenvo-cb__slot-row {
+	display: flex;
+	gap: 8px;
+}
+
+.kenvo-cb__app .kenvo-cb__slot,
+.kenvo-cb__app .kenvo-cb__slot:hover,
+.kenvo-cb__app .kenvo-cb__slot:focus {
+	flex: 1 1 0;
+	min-height: 46px;
+	padding: 8px;
+	border: 1px solid var(--_border);
+	border-radius: 999px;
 	font-weight: 600;
-	cursor: pointer;
+	text-align: center;
+	transition: background-color 0.15s, border-color 0.15s;
 }
 
-.kenvo-cb__slot:hover,
-.kenvo-cb__slot:focus-visible,
-.kenvo-cb__submit {
-	background: var(--kenvo-cb-accent);
-	color: #fff;
+.kenvo-cb__app .kenvo-cb__slot:hover {
+	border-color: var(--_accent);
+	background: var(--_soft);
 }
 
-.kenvo-cb__submit {
-	width: 100%;
-	margin-top: 8px;
+.kenvo-cb__app .is-selected .kenvo-cb__slot {
+	border-color: var(--_accent);
+	background: var(--_soft);
 }
 
-.kenvo-cb__submit:disabled {
-	opacity: 0.6;
-	cursor: wait;
+.kenvo-cb__app .kenvo-cb__next,
+.kenvo-cb__app .kenvo-cb__next:hover,
+.kenvo-cb__app .kenvo-cb__next:focus {
+	flex: 1 1 0;
+	min-height: 46px;
+	border-radius: 999px;
+	background: var(--_accent);
+	color: var(--_on-accent);
+	font-weight: 600;
+	animation: kenvo-cb-in 0.18s ease-out;
 }
 
-.kenvo-cb__back {
-	margin: 0 0 12px;
-	padding: 0;
-	border: 0;
-	background: none;
-	color: var(--kenvo-cb-accent);
-	font: inherit;
-	cursor: pointer;
+/* ---------- details and confirmation ---------- */
+
+.kenvo-cb__panel {
+	display: grid;
+	gap: 16px;
+	max-width: 520px;
+	margin-inline: auto;
+	animation: kenvo-cb-in 0.25s ease-out;
 }
 
-.kenvo-cb__field {
-	margin: 0 0 12px;
+.kenvo-cb__app .kenvo-cb__back {
+	justify-self: start;
+}
+
+.kenvo-cb__app .kenvo-cb__step {
+	font-size: 1.25em;
+}
+
+.kenvo-cb__summary {
+	display: flex;
+	align-items: flex-start;
+	gap: 10px;
+	padding: 12px 14px;
+	border-radius: var(--_control);
+	background: var(--_fill);
+	font-size: 0.9375em;
+	text-align: start;
+}
+
+.kenvo-cb__summary .kenvo-cb__icon {
+	margin-top: 2px;
+}
+
+.kenvo-cb__summary :is(strong, span) {
+	display: block;
+	overflow-wrap: anywhere;
+}
+
+.kenvo-cb__form {
+	display: grid;
+	gap: 16px;
+	margin: 0;
 }
 
 .kenvo-cb__field label {
 	display: block;
-	margin-bottom: 4px;
-	font-size: 0.9em;
-	font-weight: 600;
-}
-
-.kenvo-cb__field input,
-.kenvo-cb__field select,
-.kenvo-cb__field textarea {
-	width: 100%;
-	padding: 10px 12px;
-	border: 1px solid var(--kenvo-cb-border);
-	border-radius: 8px;
-	font: inherit;
+	margin: 0 0 6px;
+	font-size: 0.9375em;
+	font-weight: 500;
 }
 
 .kenvo-cb__field.is-checkbox {
 	display: flex;
 	align-items: flex-start;
-	gap: 8px;
+	gap: 10px;
 }
 
-.kenvo-cb__field.is-checkbox input {
+.kenvo-cb__app .kenvo-cb__field.is-checkbox input {
 	flex: none;
-	width: auto;
+	width: 18px;
+	height: 18px;
 	margin: 0.2em 0 0;
+	accent-color: var(--_accent);
 }
 
 .kenvo-cb__field.is-checkbox label {
 	margin: 0;
-	font-weight: 400;
 }
 
-.kenvo-cb__types {
-	display: grid;
+.kenvo-cb__app .kenvo-cb__submit,
+.kenvo-cb__app .kenvo-cb__submit:hover,
+.kenvo-cb__app .kenvo-cb__submit:focus,
+.kenvo-cb__app :is(.kenvo-cb__join, .kenvo-cb__ics),
+.kenvo-cb__app :is(.kenvo-cb__join, .kenvo-cb__ics):hover {
+	display: flex;
+	align-items: center;
+	justify-content: center;
 	gap: 8px;
+	width: 100%;
+	min-height: 48px;
+	padding: 10px 20px;
+	border: 1px solid var(--_accent);
+	border-radius: 999px;
+	background: var(--_accent);
+	color: var(--_on-accent);
+	font-weight: 600;
+	text-align: center;
+	text-decoration: none;
 }
 
-.kenvo-cb__type {
-	display: grid;
-	grid-template-columns: 1fr auto;
-	gap: 4px 12px;
-	padding: 12px 14px;
-	border: 1px solid var(--kenvo-cb-border);
-	border-left: 4px solid var(--kenvo-cb-type, var(--kenvo-cb-accent));
-	border-radius: 8px;
-	background: transparent;
+.kenvo-cb__app .kenvo-cb__ics,
+.kenvo-cb__app .kenvo-cb__ics:hover {
+	border-color: var(--_border);
+	background: none;
 	color: inherit;
-	font: inherit;
-	text-align: left;
-	cursor: pointer;
 }
 
-.kenvo-cb__type:hover,
-.kenvo-cb__type:focus-visible {
-	background: var(--kenvo-cb-accent-soft);
+.kenvo-cb__app :is(.kenvo-cb__submit, .kenvo-cb__next, .kenvo-cb__join):hover {
+	filter: brightness(0.93);
 }
 
-.kenvo-cb__type-name {
-	font-weight: 600;
+.kenvo-cb__app .kenvo-cb__ics:hover {
+	background: var(--_fill);
 }
 
-.kenvo-cb__type-duration {
-	color: var(--kenvo-cb-muted);
-}
-
-.kenvo-cb__type-description {
-	grid-column: 1 / -1;
-	font-size: 0.9em;
-	white-space: pre-line;
-}
-
-.kenvo-cb__join {
-	color: var(--kenvo-cb-accent);
-	font-weight: 600;
+.kenvo-cb__app .kenvo-cb__submit:disabled {
+	opacity: 0.65;
+	cursor: wait;
 }
 
 .kenvo-cb__hp {
@@ -242,32 +570,288 @@ button.kenvo-cb__day {
 	overflow: hidden;
 }
 
-.kenvo-cb__status {
-	margin: 12px 0 0;
-	color: var(--kenvo-cb-muted);
-}
-
-.kenvo-cb__status.is-error {
-	color: #b32d2e;
-}
-
-.kenvo-cb__tz {
-	margin: 12px 0 0;
-	font-size: 0.8em;
-	color: var(--kenvo-cb-muted);
+.kenvo-cb__error:empty {
+	display: none;
 }
 
 .kenvo-cb__done {
+	justify-items: center;
 	text-align: center;
 }
 
 .kenvo-cb__check {
-	width: 56px;
-	height: 56px;
-	margin: 0 auto 12px;
+	display: grid;
+	place-items: center;
+	width: 64px;
+	height: 64px;
 	border-radius: 50%;
-	background: var(--kenvo-cb-accent);
-	color: #fff;
-	font-size: 28px;
-	line-height: 56px;
+	background: var(--_accent);
+	color: var(--_on-accent);
+}
+
+.kenvo-cb__check .kenvo-cb__icon {
+	width: 32px;
+	height: 32px;
+}
+
+.kenvo-cb__app .kenvo-cb__done-title {
+	font-size: 1.375em;
+}
+
+.kenvo-cb__app .kenvo-cb__done-text {
+	margin-top: -10px;
+	color: var(--_muted);
+}
+
+.kenvo-cb__actions {
+	display: grid;
+	gap: 10px;
+	width: 100%;
+}
+
+.kenvo-cb__app .kenvo-cb__again,
+.kenvo-cb__app .kenvo-cb__again:hover,
+.kenvo-cb__app .kenvo-cb__again:focus {
+	padding: 6px 12px;
+	font-weight: 500;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+
+/* ---------- notices and loading ---------- */
+
+.kenvo-cb__status {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	margin-top: 12px;
+	color: var(--_muted);
+	font-size: 0.9375em;
+}
+
+.kenvo-cb__error .kenvo-cb__status,
+.kenvo-cb__slots .kenvo-cb__status {
+	margin-top: 0;
+}
+
+.kenvo-cb__status span {
+	flex: 1 1 140px;
+}
+
+.kenvo-cb__status.is-error {
+	padding: 12px 14px;
+	border: 1px solid #d63638;
+	border-radius: var(--_control);
+	background: rgba(214, 54, 56, 0.1);
+	color: inherit;
+}
+
+.kenvo-cb__status.is-error .kenvo-cb__icon {
+	stroke: #d63638;
+}
+
+.kenvo-cb__app .kenvo-cb__retry,
+.kenvo-cb__app .kenvo-cb__retry:hover,
+.kenvo-cb__app .kenvo-cb__retry:focus {
+	padding: 4px 8px;
+	font-weight: 600;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+
+.kenvo-cb__app .kenvo-cb__skeleton {
+	display: block;
+	border-color: transparent;
+	background: var(--_fill);
+	animation: kenvo-cb-pulse 1.4s ease-in-out infinite;
+}
+
+.kenvo-cb__line {
+	height: 14px;
+	border-radius: 7px;
+}
+
+/* ---------- meeting type cards ---------- */
+
+.kenvo-cb__app.is-types .kenvo-cb__title {
+	margin-bottom: 4px;
+}
+
+.kenvo-cb__app.is-types .kenvo-cb__step {
+	margin-bottom: 16px;
+	color: var(--_muted);
+	font-size: 1em;
+	font-weight: 500;
+}
+
+.kenvo-cb__types {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+	gap: 16px;
+}
+
+.kenvo-cb__app .kenvo-cb__type,
+.kenvo-cb__app .kenvo-cb__type:hover,
+.kenvo-cb__app .kenvo-cb__type:focus {
+	position: relative;
+	display: grid;
+	align-content: start;
+	gap: 6px;
+	padding: 18px 44px 18px 22px;
+	border: 1px solid var(--_border);
+	border-radius: var(--_control);
+	overflow: hidden;
+	text-align: start;
+	white-space: normal;
+	transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.kenvo-cb__type::before {
+	content: "";
+	position: absolute;
+	inset-block: 0;
+	inset-inline-start: 0;
+	width: 5px;
+	background: var(--kenvo-cb-type, var(--_accent));
+}
+
+.kenvo-cb__app .kenvo-cb__type:hover {
+	border-color: var(--kenvo-cb-type, var(--_accent));
+	box-shadow: 0 6px 20px -8px rgba(0, 0, 0, 0.25);
+}
+
+.kenvo-cb__type-name {
+	font-size: 1.0625em;
+	font-weight: 600;
+	overflow-wrap: anywhere;
+}
+
+.kenvo-cb__type-duration {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	color: var(--_muted);
+	font-size: 0.875em;
+}
+
+.kenvo-cb__type-duration .kenvo-cb__icon {
+	width: 16px;
+	height: 16px;
+}
+
+.kenvo-cb__type-description {
+	color: var(--_muted);
+	font-size: 0.9375em;
+	white-space: pre-line;
+}
+
+.kenvo-cb__type-arrow {
+	position: absolute;
+	inset-block: 0;
+	inset-inline-end: 14px;
+	display: grid;
+	align-items: center;
+	transition: transform 0.15s;
+}
+
+.kenvo-cb__type:hover .kenvo-cb__type-arrow {
+	transform: translateX(3px);
+}
+
+[dir="rtl"] .kenvo-cb__type:hover .kenvo-cb__type-arrow {
+	transform: translateX(-3px);
+}
+
+/* ---------- layout by available width ---------- */
+
+/* Wide enough for calendar and times side by side. */
+@container kenvo-cb (min-width: 800px) {
+	.kenvo-cb__pick.is-open {
+		grid-template-columns: minmax(0, 1fr) 200px;
+	}
+
+	.kenvo-cb__pick.is-open .kenvo-cb__slots {
+		max-height: 372px;
+		margin: -4px;
+		padding: 4px;
+		overflow-y: auto;
+		scrollbar-width: thin;
+	}
+
+	.kenvo-cb__pick.is-open .kenvo-cb__times {
+		animation-name: kenvo-cb-slide;
+	}
+}
+
+/* One column on small screens, and in narrow theme columns on any screen. */
+@container kenvo-cb (max-width: 579px) {
+	.kenvo-cb__app {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.kenvo-cb__aside {
+		border-inline-end: 0;
+		border-block-end: 1px solid var(--_border);
+	}
+
+	.kenvo-cb__aside,
+	.kenvo-cb__main {
+		padding: 20px;
+	}
+}
+
+@media (max-width: 719px) {
+	.kenvo-cb__app {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.kenvo-cb__aside {
+		border-inline-end: 0;
+		border-block-end: 1px solid var(--_border);
+	}
+
+	.kenvo-cb__aside,
+	.kenvo-cb__main {
+		padding: 20px;
+	}
+}
+
+@container kenvo-cb (max-width: 340px) {
+	.kenvo-cb__aside,
+	.kenvo-cb__main {
+		padding: 16px 12px;
+	}
+
+	.kenvo-cb__row {
+		gap: 2px;
+	}
+}
+
+@keyframes kenvo-cb-in {
+	from {
+		opacity: 0;
+		transform: translateY(6px);
+	}
+}
+
+@keyframes kenvo-cb-slide {
+	from {
+		opacity: 0;
+		transform: translateX(-16px);
+	}
+}
+
+@keyframes kenvo-cb-pulse {
+	50% {
+		opacity: 0.45;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.kenvo-cb-booking *,
+	.kenvo-cb-booking *::before {
+		animation: none !important;
+		transition: none !important;
+	}
 }

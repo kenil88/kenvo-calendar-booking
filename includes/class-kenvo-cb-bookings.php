@@ -200,6 +200,55 @@ class Kenvo_CB_Bookings {
 	}
 
 	/**
+	 * Counts for the cards above the bookings list. Days start at midnight in the site timezone.
+	 *
+	 * @return int[] { today, upcoming, week, cancelled }. Cancelled counts bookings dated this
+	 *               month, because the date of the cancellation is not stored.
+	 */
+	public static function summary() {
+		global $wpdb;
+
+		$today  = new DateTimeImmutable( 'today', wp_timezone() );
+		$offset = ( (int) $today->format( 'w' ) - (int) get_option( 'start_of_week', 1 ) + 7 ) % 7;
+		$week   = $today->modify( "-{$offset} days" );
+		$month  = $today->modify( 'first day of this month' );
+		$utc    = static function ( DateTimeImmutable $date ) {
+			return gmdate( 'Y-m-d H:i:s', $date->getTimestamp() );
+		};
+
+		$row = $wpdb->get_row(
+			$wpdb->prepare(
+				"SELECT
+					SUM( status = 'confirmed' AND start_utc >= %s AND start_utc < %s ) AS today,
+					SUM( status = 'confirmed' AND start_utc >= %s ) AS upcoming,
+					SUM( status = 'confirmed' AND start_utc >= %s AND start_utc < %s ) AS week,
+					SUM( status = 'cancelled' AND start_utc >= %s AND start_utc < %s ) AS cancelled
+				FROM %i",
+				$utc( $today ),
+				$utc( $today->modify( '+1 day' ) ),
+				current_time( 'mysql', true ),
+				$utc( $week ),
+				$utc( $week->modify( '+7 days' ) ),
+				$utc( $month ),
+				$utc( $month->modify( '+1 month' ) ),
+				self::table()
+			),
+			ARRAY_A
+		);
+		return array_map( 'intval', wp_parse_args( (array) $row, array_fill_keys( array( 'today', 'upcoming', 'week', 'cancelled' ), 0 ) ) );
+	}
+
+	/**
+	 * Has the site ever had a booking?
+	 *
+	 * @return bool
+	 */
+	public static function has_any() {
+		global $wpdb;
+		return (bool) $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM %i LIMIT 1', self::table() ) );
+	}
+
+	/**
 	 * All bookings for an email (privacy tools).
 	 *
 	 * @param string $email Email.

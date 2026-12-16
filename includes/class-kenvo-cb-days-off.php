@@ -109,6 +109,18 @@ class Kenvo_CB_Days_Off {
 	}
 
 	/**
+	 * The most recent past days off for the admin list.
+	 *
+	 * @return object[]
+	 */
+	public static function past() {
+		global $wpdb;
+		return (array) $wpdb->get_results(
+			$wpdb->prepare( 'SELECT * FROM %i WHERE day_date < %s ORDER BY day_date DESC LIMIT 50', self::table(), wp_date( 'Y-m-d' ) )
+		);
+	}
+
+	/**
 	 * Is this date a day off?
 	 *
 	 * @param string $date Y-m-d.

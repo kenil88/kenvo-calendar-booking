@@ -90,15 +90,44 @@ class Kenvo_CB_Frontend {
 
 		self::enqueue();
 
-		$html = '<div ' . $wrapper_attrs . ' data-kenvo-cb data-kenvo-cb-type="' . esc_attr( $slug ) . '">';
+		$html  = '<div ' . $wrapper_attrs . ' data-kenvo-cb data-kenvo-cb-type="' . esc_attr( $slug ) . '">';
+		$html .= '<div class="kenvo-cb__app"><div class="kenvo-cb__aside">';
 		if ( '' !== $title ) {
 			$html .= '<h3 class="kenvo-cb__title">' . esc_html( $title ) . '</h3>';
 		}
-		$html .= '<div class="kenvo-cb__app" aria-live="polite"><p class="kenvo-cb__loading">' . esc_html__( 'Loading calendar…', 'kenvo-calendar-booking' ) . '</p></div>';
+		$html .= self::skeleton();
 		$html .= '<noscript><p>' . esc_html__( 'Please enable JavaScript to book an appointment.', 'kenvo-calendar-booking' ) . '</p></noscript>';
 		$html .= '</div>';
 
 		return $html;
+	}
+
+	/**
+	 * Loading state shown until the script runs: closes the left panel and fills the right one.
+	 *
+	 * @return string
+	 */
+	private static function skeleton() {
+		$html  = '<span class="kenvo-cb__skeleton kenvo-cb__line" style="width:60%"></span>';
+		$html .= '<span class="kenvo-cb__skeleton kenvo-cb__line" style="width:40%"></span></div>';
+		$html .= '<div class="kenvo-cb__main"><span class="kenvo-cb__sr">' . esc_html__( 'Loading calendar…', 'kenvo-calendar-booking' ) . '</span>';
+		$html .= '<div class="kenvo-cb__calendar" aria-hidden="true"><div class="kenvo-cb__header"><span class="kenvo-cb__skeleton kenvo-cb__line" style="width:50%;margin:13px auto"></span></div>';
+		for ( $row = 0; $row < 5; $row++ ) {
+			$html .= '<div class="kenvo-cb__row">' . str_repeat( '<span class="kenvo-cb__cell"><span class="kenvo-cb__day kenvo-cb__skeleton"></span></span>', 7 ) . '</div>';
+		}
+		return $html . '</div></div></div>';
+	}
+
+	/**
+	 * Allow only plain colour values and theme palette variables in inline CSS.
+	 *
+	 * @param string $color Colour chosen in the block editor.
+	 * @return string The colour, or an empty string.
+	 */
+	public static function sanitize_color( $color ) {
+		$color = trim( (string) $color );
+		$valid = '/^(?:#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})|(?:rgba?|hsla?|oklch|oklab|lch|lab)\([0-9a-z.,%\/\s+-]+\)|var\(--wp--preset--color--[a-z0-9-]+\))$/i';
+		return preg_match( $valid, $color ) ? $color : '';
 	}
 
 	/**
@@ -122,34 +151,48 @@ class Kenvo_CB_Frontend {
 			'maxDate'     => $max->format( 'Y-m-d' ),
 			'types'       => array_map( array( __CLASS__, 'type_config' ), Kenvo_CB_Meeting_Types::get_all( 'active' ) ),
 			'defaultType' => Kenvo_CB_Meeting_Types::get_default()->slug,
+			'meet'        => Kenvo_CB_Settings::get( 'google_meet' ) && Kenvo_CB_Google_Calendar::is_connected(),
+			'siteName'    => wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ),
+			'siteHost'    => (string) wp_parse_url( home_url(), PHP_URL_HOST ),
 			'startOfWeek' => (int) get_option( 'start_of_week', 0 ),
 			'locale'      => str_replace( '_', '-', get_locale() ),
 			'i18n'        => array(
-				'selectType'   => __( 'Select a meeting type', 'kenvo-calendar-booking' ),
+				'selectType'       => __( 'Select a meeting type', 'kenvo-calendar-booking' ),
 				/* translators: %d: meeting length in minutes */
-				'minutes'      => __( '%d min', 'kenvo-calendar-booking' ),
-				'selectDate'   => __( 'Select a date', 'kenvo-calendar-booking' ),
-				'selectTime'   => __( 'Select a time', 'kenvo-calendar-booking' ),
-				'noDates'      => __( 'No available dates this month.', 'kenvo-calendar-booking' ),
-				'noSlots'      => __( 'No times left on this day.', 'kenvo-calendar-booking' ),
-				'loading'      => __( 'Loading…', 'kenvo-calendar-booking' ),
-				'prevMonth'    => __( 'Previous month', 'kenvo-calendar-booking' ),
-				'nextMonth'    => __( 'Next month', 'kenvo-calendar-booking' ),
-				'back'         => __( 'Back', 'kenvo-calendar-booking' ),
-				'yourDetails'  => __( 'Your details', 'kenvo-calendar-booking' ),
-				'choose'       => __( 'Choose an option', 'kenvo-calendar-booking' ),
-				'confirm'      => __( 'Confirm booking', 'kenvo-calendar-booking' ),
-				'submitting'   => __( 'Booking…', 'kenvo-calendar-booking' ),
-				'booked'       => __( 'You are booked!', 'kenvo-calendar-booking' ),
-				'bookedMsg'    => __( 'A confirmation email is on its way.', 'kenvo-calendar-booking' ),
-				'joinMeeting'  => __( 'Join the meeting', 'kenvo-calendar-booking' ),
-				'received'     => __( 'Booking received', 'kenvo-calendar-booking' ),
-				'receivedMsg'  => __( 'We will email you when it is confirmed.', 'kenvo-calendar-booking' ),
-				'redirecting'  => __( 'Redirecting…', 'kenvo-calendar-booking' ),
-				'bookAnother'  => __( 'Book another time', 'kenvo-calendar-booking' ),
-				'error'        => __( 'Something went wrong. Please try again.', 'kenvo-calendar-booking' ),
-				/* translators: %s: visitor timezone, e.g. Asia/Kolkata */
-				'timezoneNote' => __( 'Times are shown in %s.', 'kenvo-calendar-booking' ),
+				'minutes'          => __( '%d min', 'kenvo-calendar-booking' ),
+				'selectDate'       => __( 'Select a date', 'kenvo-calendar-booking' ),
+				'selectTime'       => __( 'Select a time', 'kenvo-calendar-booking' ),
+				'noDates'          => __( 'No available dates this month.', 'kenvo-calendar-booking' ),
+				'noSlots'          => __( 'No times left on this day.', 'kenvo-calendar-booking' ),
+				/* translators: 1: number of times, 2: date */
+				'timesFound'       => __( 'Available times: %1$d. %2$s', 'kenvo-calendar-booking' ),
+				'unavailable'      => __( 'Unavailable', 'kenvo-calendar-booking' ),
+				'timezone'         => __( 'Timezone', 'kenvo-calendar-booking' ),
+				'videoCall'        => __( 'Video call', 'kenvo-calendar-booking' ),
+				'next'             => __( 'Next', 'kenvo-calendar-booking' ),
+				'retry'            => __( 'Try again', 'kenvo-calendar-booking' ),
+				'pickAnother'      => __( 'Pick another time', 'kenvo-calendar-booking' ),
+				'prevMonth'        => __( 'Previous month', 'kenvo-calendar-booking' ),
+				'nextMonth'        => __( 'Next month', 'kenvo-calendar-booking' ),
+				'back'             => __( 'Back', 'kenvo-calendar-booking' ),
+				'yourDetails'      => __( 'Your details', 'kenvo-calendar-booking' ),
+				'choose'           => __( 'Choose an option', 'kenvo-calendar-booking' ),
+				'confirm'          => __( 'Confirm booking', 'kenvo-calendar-booking' ),
+				'submitting'       => __( 'Booking…', 'kenvo-calendar-booking' ),
+				'booked'           => __( 'You are booked!', 'kenvo-calendar-booking' ),
+				'bookedMsg'        => __( 'A confirmation email is on its way.', 'kenvo-calendar-booking' ),
+				'joinMeeting'      => __( 'Join the meeting', 'kenvo-calendar-booking' ),
+				'received'         => __( 'Booking received', 'kenvo-calendar-booking' ),
+				'receivedMsg'      => __( 'We will email you when it is confirmed.', 'kenvo-calendar-booking' ),
+				'redirecting'      => __( 'Redirecting…', 'kenvo-calendar-booking' ),
+				'bookAnother'      => __( 'Book another time', 'kenvo-calendar-booking' ),
+				'error'            => __( 'Something went wrong. Please try again.', 'kenvo-calendar-booking' ),
+				'addToCalendar'    => __( 'Add to calendar', 'kenvo-calendar-booking' ),
+				/* translators: 1: meeting type name, 2: site name */
+				'eventTitle'       => __( '%1$s with %2$s', 'kenvo-calendar-booking' ),
+				/* translators: %s: site name */
+				'eventDescription' => __( 'Your booking with %s.', 'kenvo-calendar-booking' ),
+				'joinLabel'        => __( 'Join the meeting:', 'kenvo-calendar-booking' ),
 			),
 		);
 

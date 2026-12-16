@@ -80,7 +80,7 @@ class Kenvo_CB_Google_Calendar {
 			wp_die( esc_html__( 'You do not have permission to do this.', 'kenvo-calendar-booking' ), 403 );
 		}
 
-		$settings_url = admin_url( 'admin.php?page=kenvo-cb-settings' );
+		$settings_url = admin_url( 'admin.php?page=kenvo-cb-settings&tab=google' );
 		$key          = 'kenvo_cb_oauth_state_' . get_current_user_id();
 		$expected     = get_transient( $key );
 		delete_transient( $key );

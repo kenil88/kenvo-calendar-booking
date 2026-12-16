@@ -24,7 +24,7 @@ Kenvo Calendar Booking lets visitors pick an open date and time on your site and
   * Each booking is added to your calendar, and the visitor can be added as a guest.
   * Each booking can get its own Google Meet link, shown to the visitor and in your bookings list.
   * Days off are added as all-day events.
-* Times are shown in each visitor's own timezone.
+* Times are shown in each visitor's own timezone, and they can pick another one.
 * Confirmation and cancellation emails, with a secure cancel link and a calendar file (.ics) for visitors.
 * Bookings screen with Upcoming, Past and Cancelled views, search and one-click cancellation.
 * Works with the WordPress privacy tools (export and erase personal data) and adds suggested privacy policy text.
@@ -66,7 +66,7 @@ Each hook is documented in full where it is called in the source code.
 
 1. In the [Google Cloud Console](https://console.cloud.google.com/), create a project and enable the **Google Calendar API**.
 2. Configure the OAuth consent screen, then create an **OAuth client ID** of type *Web application*.
-3. Copy the **Authorized redirect URI** from **Kenvo Booking → Settings** into the OAuth client.
+3. Copy the **Authorized redirect URI** from **Kenvo Booking → Settings → Google Calendar** into the OAuth client.
 4. Paste the Client ID and Client Secret into the plugin settings and save.
 5. Click **Connect Google Calendar** and approve access.
 
@@ -79,6 +79,10 @@ No. The plugin works on its own. Google Calendar sync is optional.
 = Which timezone are my hours in? =
 
 Your site timezone, set in **Settings → General**. Visitors see times converted to their own timezone.
+
+= Can I change the colors of the booking calendar? =
+
+Yes. The block has text, background and accent color settings. You can also set the CSS variables `--kenvo-cb-accent`, `--kenvo-cb-radius` and `--kenvo-cb-font` on `.kenvo-cb-booking` in your theme. The font comes from your theme by default.
 
 = Can two people book the same time? =
 
@@ -117,10 +121,13 @@ Google APIs Terms of Service: https://developers.google.com/terms
 == Changelog ==
 
 = 1.1.0 =
+* Redesigned booking widget and admin screens.
 * New: Google Meet links for bookings when Google Calendar is connected, shown in emails, on the confirmation screen and in the bookings list. On by default; turn it off under Kenvo Booking → Settings.
 * New: a calendar file (.ics) is attached to the visitor's confirmation email, unless Google Calendar has already sent them an invitation.
 * New: meeting types in the database, block, shortcode and REST API. Your existing booking rules become the default type.
 * New: more hooks for developers, listed under "Developer hooks".
+* Fixed: settings could not be saved while Google Calendar was connected.
+* Fixed: confirmation emails used the site timezone for visitors whose browser reports an older timezone name, such as Asia/Calcutta.
 * Fixed: the booking calendar did not load on sites using plain permalinks.
 
 = 1.0.0 =

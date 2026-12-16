@@ -34,7 +34,7 @@ class Kenvo_CB_Bookings_Table extends WP_List_Table {
 	 *
 	 * @return string
 	 */
-	private function current_view() {
+	public function current_view() {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only filter.
 		$view = isset( $_GET['view'] ) ? sanitize_key( wp_unslash( $_GET['view'] ) ) : 'upcoming';
 		return in_array( $view, array( 'upcoming', 'past', 'cancelled', 'all' ), true ) ? $view : 'upcoming';
@@ -48,9 +48,8 @@ class Kenvo_CB_Bookings_Table extends WP_List_Table {
 	public function get_columns() {
 		return array(
 			'when'    => __( 'When', 'kenvo-calendar-booking' ),
-			'name'    => __( 'Name', 'kenvo-calendar-booking' ),
-			'email'   => __( 'Email', 'kenvo-calendar-booking' ),
-			'phone'   => __( 'Phone', 'kenvo-calendar-booking' ),
+			'name'    => __( 'Visitor', 'kenvo-calendar-booking' ),
+			'type'    => __( 'Meeting type', 'kenvo-calendar-booking' ),
 			'notes'   => __( 'Notes', 'kenvo-calendar-booking' ),
 			'status'  => __( 'Status', 'kenvo-calendar-booking' ),
 			'google'  => __( 'Google', 'kenvo-calendar-booking' ),
@@ -107,7 +106,7 @@ class Kenvo_CB_Bookings_Table extends WP_List_Table {
 			)
 		);
 
-		$this->_column_headers = array( $this->get_columns(), array(), array() );
+		$this->_column_headers = array( $this->get_columns(), array(), array(), 'when' );
 		$this->items           = $result['items'];
 		$this->set_pagination_args(
 			array(
@@ -121,19 +120,62 @@ class Kenvo_CB_Bookings_Table extends WP_List_Table {
 	 * Empty state.
 	 */
 	public function no_items() {
-		esc_html_e( 'No bookings found.', 'kenvo-calendar-booking' );
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only search.
+		if ( ! empty( $_GET['s'] ) ) {
+			esc_html_e( 'No bookings match your search.', 'kenvo-calendar-booking' );
+			return;
+		}
+
+		$view     = $this->current_view();
+		$messages = array(
+			'upcoming'  => array( __( 'No upcoming bookings yet', 'kenvo-calendar-booking' ), __( 'When someone books a time with you, it shows up here. Check that your hours are right and that the booking calendar is on a page.', 'kenvo-calendar-booking' ) ),
+			'past'      => array( __( 'No past bookings', 'kenvo-calendar-booking' ), __( 'Bookings move here once their time has passed.', 'kenvo-calendar-booking' ) ),
+			'cancelled' => array( __( 'No cancelled bookings', 'kenvo-calendar-booking' ), __( 'Bookings that you or a visitor cancel are listed here.', 'kenvo-calendar-booking' ) ),
+			'all'       => array( __( 'No bookings yet', 'kenvo-calendar-booking' ), __( 'When someone books a time with you, it shows up here. Check that your hours are right and that the booking calendar is on a page.', 'kenvo-calendar-booking' ) ),
+		);
+		echo '<div class="kenvo-cb-empty"><strong>' . esc_html( $messages[ $view ][0] ) . '</strong><p>' . esc_html( $messages[ $view ][1] ) . '</p>';
+		if ( in_array( $view, array( 'upcoming', 'all' ), true ) ) {
+			echo '<a class="button" href="' . esc_url( Kenvo_CB_Admin_Pages::settings_url() ) . '">' . esc_html__( 'Go to Settings', 'kenvo-calendar-booking' ) . '</a>';
+		}
+		echo '</div>';
 	}
 
 	/**
-	 * "When" column with row actions.
+	 * "When" column: date, time and relative time.
 	 *
 	 * @param object $item Booking.
 	 * @return string
 	 */
 	protected function column_when( $item ) {
-		$out = '<strong>' . esc_html( Kenvo_CB_Emails::when( $item, '' ) ) . '</strong>';
+		$start = strtotime( $item->start_utc . ' UTC' );
+		$end   = strtotime( $item->end_utc . ' UTC' );
+		$time  = get_option( 'time_format' );
+		$diff  = human_time_diff( $start );
+		if ( $start > time() ) {
+			/* translators: %s: time difference, such as "2 days" */
+			$relative = sprintf( __( 'in %s', 'kenvo-calendar-booking' ), $diff );
+		} else {
+			/* translators: %s: time difference, such as "2 days" */
+			$relative = sprintf( __( '%s ago', 'kenvo-calendar-booking' ), $diff );
+		}
 
-		if ( 'cancelled' !== $item->status && strtotime( $item->start_utc . ' UTC' ) > time() ) {
+		$out  = '<strong>' . esc_html( wp_date( get_option( 'date_format' ), $start ) ) . '</strong>';
+		$out .= '<span class="kenvo-cb-line">' . esc_html( wp_date( $time, $start ) . ' – ' . wp_date( $time, $end ) ) . '</span>';
+		$out .= '<span class="kenvo-cb-line description">' . esc_html( $relative ) . '</span>';
+		return $out;
+	}
+
+	/**
+	 * Cancel link under the date. Replaces the parent's method, which adds the "Show more
+	 * details" button on small screens, as row_actions() adds that button too.
+	 *
+	 * @param object $item        Booking.
+	 * @param string $column_name Current column.
+	 * @param string $primary     Primary column.
+	 * @return string
+	 */
+	protected function handle_row_actions( $item, $column_name, $primary ) {
+		if ( $column_name === $primary && 'cancelled' !== $item->status && strtotime( $item->start_utc . ' UTC' ) > time() ) {
 			$url = wp_nonce_url(
 				add_query_arg(
 					array(
@@ -144,7 +186,7 @@ class Kenvo_CB_Bookings_Table extends WP_List_Table {
 				),
 				'kenvo_cb_cancel_booking_' . $item->id
 			);
-			$out .= $this->row_actions(
+			return $this->row_actions(
 				array(
 					'cancel' => sprintf(
 						'<a href="%1$s" class="submitdelete" data-kenvo-confirm="%2$s">%3$s</a>',
@@ -155,7 +197,7 @@ class Kenvo_CB_Bookings_Table extends WP_List_Table {
 				)
 			);
 		}
-		return $out;
+		return parent::handle_row_actions( $item, $column_name, $primary );
 	}
 
 	/**
@@ -168,11 +210,12 @@ class Kenvo_CB_Bookings_Table extends WP_List_Table {
 	protected function column_default( $item, $column_name ) {
 		switch ( $column_name ) {
 			case 'name':
-				return esc_html( $item->name );
-			case 'email':
-				return '<a href="' . esc_url( 'mailto:' . $item->email ) . '">' . esc_html( $item->email ) . '</a>';
-			case 'phone':
-				return $item->phone ? esc_html( $item->phone ) : '—';
+				return '<strong>' . esc_html( $item->name ) . '</strong>'
+					. '<a class="kenvo-cb-line" href="' . esc_url( 'mailto:' . $item->email ) . '">' . esc_html( $item->email ) . '</a>'
+					. ( $item->phone ? '<span class="kenvo-cb-line">' . esc_html( $item->phone ) . '</span>' : '' );
+			case 'type':
+				$type = Kenvo_CB_Meeting_Types::get( $item->meeting_type_id );
+				return $type ? esc_html( $type->name ) : '—';
 			case 'notes':
 				return $item->notes ? esc_html( wp_trim_words( $item->notes, 15 ) ) : '—';
 			case 'status':
