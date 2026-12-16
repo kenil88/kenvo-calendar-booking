@@ -284,6 +284,7 @@
 
 	/* ---------- preview ---------- */
 
+	var DAY = 86400000;
 	var lang = document.documentElement.lang || undefined;
 	var color = document.getElementById( 'kenvo-cb-preview-color' );
 
@@ -291,8 +292,14 @@
 		return new Intl.NumberFormat( lang ).format( value );
 	}
 
-	function clock( mins ) {
-		return new Intl.DateTimeFormat( lang, { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' } ).format( new Date( mins * 60000 ) );
+	// Dates and times in the site's language, like the booking calendar, not the user's.
+	function siteFormat( options, date ) {
+		options.timeZone = 'UTC';
+		try {
+			return new Intl.DateTimeFormat( preview.getAttribute( 'data-kenvo-locale' ), options ).format( date );
+		} catch ( e ) {
+			return new Intl.DateTimeFormat( undefined, options ).format( date ); // Some WordPress locales are not valid here.
+		}
 	}
 
 	// Black or white, whichever is easier to read on the colour.
@@ -310,6 +317,21 @@
 		parent.appendChild( node );
 	}
 
+	// Short names, or one-letter names in languages whose short names are too wide for the columns.
+	function weekdayNames( weekStart ) {
+		var pen = document.createElement( 'canvas' ).getContext( '2d' );
+		var names = [ 'short', 'narrow' ].map( function ( style ) {
+			return [ 0, 1, 2, 3, 4, 5, 6 ].map( function ( i ) {
+				// 2023-01-01 was a Sunday.
+				return siteFormat( { weekday: style }, new Date( Date.UTC( 2023, 0, 1 + ( ( weekStart + i ) % 7 ) ) ) );
+			} );
+		} );
+		pen.font = '500 10px ' + window.getComputedStyle( preview ).fontFamily;
+		return names[ 0 ].some( function ( name ) {
+			return pen.measureText( name ).width > 27;
+		} ) ? names[ 1 ] : names[ 0 ];
+	}
+
 	function renderPreview( open ) {
 		var length = Math.max( 1, +document.getElementById( 'kenvo-cb-duration' ).value || 0 );
 		var step = length + ( +document.getElementById( 'kenvo-cb-buffer' ).value || 0 );
@@ -317,31 +339,56 @@
 		var label = preview.querySelector( '[data-kenvo-mock-length]' );
 		var days = preview.querySelector( '.kenvo-cb-mock__days' );
 		var times = preview.querySelector( '.kenvo-cb-mock__times' );
+		// Days from today that can be booked. Today itself is left out, as it may be partly over.
+		var today = new Date( preview.getAttribute( 'data-kenvo-today' ) + 'T00:00:00Z' );
+		var todayDay = today.getUTCDay();
+		var first = Math.max( 1, Math.ceil( ( +document.getElementById( 'kenvo-cb-notice' ).value || 0 ) / 24 ) );
+		var last = Math.min( 365, +document.getElementById( 'kenvo-cb-max' ).value || 0 );
 		var selected;
+		var hours;
+		var monthStart;
+		var date;
+		var offset;
 		var i;
-		var day;
 
 		preview.style.setProperty( '--kenvo-mock-accent', color.value );
 		preview.style.setProperty( '--kenvo-mock-on-accent', readableOn( color.value ) );
 		label.textContent = label.getAttribute( 'data-kenvo-mock-length' ).replace( '%d', number( length ) );
 
+		// The first day that could be booked decides which month is shown.
+		i = first;
+		while ( i <= last && ! open[ ( todayDay + i ) % 7 ] ) {
+			i++;
+		}
+		if ( i <= last ) {
+			selected = i;
+		}
+		date = new Date( today.getTime() + ( selected || 0 ) * DAY );
+		monthStart = new Date( Date.UTC( date.getUTCFullYear(), date.getUTCMonth(), 1 ) );
+		preview.querySelector( '.kenvo-cb-mock__month' ).textContent = siteFormat( { month: 'long', year: 'numeric' }, monthStart );
+
 		days.textContent = '';
-		for ( i = 0; i < 28; i++ ) {
-			day = ( weekStart + i ) % 7;
-			// The second week onwards looks bookable; its first open day is selected.
-			if ( selected === undefined && i > 6 && open[ day ] ) {
-				selected = day;
-				add( days, 'is-selected', number( i + 1 ) );
+		weekdayNames( weekStart ).forEach( function ( name ) {
+			add( days, 'kenvo-cb-mock__dow', name );
+		} );
+		for ( i = ( monthStart.getUTCDay() - weekStart + 7 ) % 7; i > 0; i-- ) {
+			add( days, '', '' );
+		}
+		for ( date = monthStart; date.getUTCMonth() === monthStart.getUTCMonth(); date = new Date( date.getTime() + DAY ) ) {
+			offset = Math.round( ( date - today ) / DAY );
+			if ( offset === selected ) {
+				add( days, 'is-selected', date.getUTCDate() );
 			} else {
-				add( days, i > 6 && open[ day ] ? 'is-open' : '', number( i + 1 ) );
+				add( days, offset >= first && offset <= last && open[ date.getUTCDay() ] ? 'is-open' : '', date.getUTCDate() );
 			}
 		}
 
 		// Same spacing as the real calendar: one start time every length + buffer.
 		times.textContent = '';
 		if ( selected !== undefined ) {
-			for ( i = open[ selected ][ 0 ]; i + length <= open[ selected ][ 1 ] && times.children.length < 4; i += step ) {
-				add( times, times.children.length === 1 ? 'is-selected' : '', clock( i ) );
+			hours = open[ ( todayDay + selected ) % 7 ];
+			for ( i = hours[ 0 ]; i + length <= hours[ 1 ] && times.children.length < 4; i += step ) {
+				add( times, times.children.length === 1 ? 'is-selected' : '', siteFormat( { hour: 'numeric', minute: '2-digit' }, new Date( i * 60000 ) ) );
 			}
 		}
 		preview.querySelector( '.kenvo-cb-mock__empty' ).hidden = !! times.children.length;

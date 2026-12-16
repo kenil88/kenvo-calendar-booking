@@ -847,6 +847,22 @@
 	overflow: hidden;
 }
 
+.kenvo-cb-admin .kenvo-cb-mock__month {
+	max-width: 260px;
+	font-size: 12px;
+	font-weight: 600;
+	text-align: center;
+}
+
+.kenvo-cb-admin .kenvo-cb-mock__days .kenvo-cb-mock__dow {
+	aspect-ratio: auto;
+	border-radius: 0;
+	color: var(--kenvo-admin-muted);
+	font-size: 10px;
+	font-weight: 500;
+	white-space: nowrap;
+}
+
 .kenvo-cb-admin .kenvo-cb-mock__days .is-open {
 	color: var(--kenvo-admin-text);
 	font-weight: 600;

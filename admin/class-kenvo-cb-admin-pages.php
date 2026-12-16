@@ -738,7 +738,7 @@ class Kenvo_CB_Admin_Pages {
 	 */
 	private static function preview() {
 		?>
-		<aside class="kenvo-cb-card kenvo-cb-preview" data-kenvo-preview="general availability" data-kenvo-week-start="<?php echo esc_attr( (int) get_option( 'start_of_week', 1 ) ); ?>" hidden>
+		<aside class="kenvo-cb-card kenvo-cb-preview" data-kenvo-preview="general availability" data-kenvo-week-start="<?php echo esc_attr( (int) get_option( 'start_of_week', 1 ) ); ?>" data-kenvo-locale="<?php echo esc_attr( str_replace( '_', '-', get_locale() ) ); ?>" data-kenvo-today="<?php echo esc_attr( wp_date( 'Y-m-d' ) ); ?>" hidden>
 			<?php self::card_head( __( 'Live preview', 'kenvo-calendar-booking' ), __( 'A simplified picture of your booking calendar.', 'kenvo-calendar-booking' ) ); ?>
 			<div class="kenvo-cb-mock" aria-hidden="true">
 				<strong><?php echo esc_html( Kenvo_CB_Meeting_Types::get_default()->name ); ?></strong>
@@ -747,6 +747,7 @@ class Kenvo_CB_Admin_Pages {
 					<?php /* translators: %d: meeting length in minutes */ ?>
 					<span data-kenvo-mock-length="<?php esc_attr_e( '%d min', 'kenvo-calendar-booking' ); ?>"></span>
 				</span>
+				<span class="kenvo-cb-mock__month"></span>
 				<div class="kenvo-cb-mock__days"></div>
 				<div class="kenvo-cb-mock__times"></div>
 				<span class="kenvo-cb-mock__empty" hidden><?php esc_html_e( 'No times available', 'kenvo-calendar-booking' ); ?></span>

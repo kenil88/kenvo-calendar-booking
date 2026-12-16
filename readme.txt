@@ -120,6 +120,9 @@ Google APIs Terms of Service: https://developers.google.com/terms
 
 == Changelog ==
 
+= 1.1.1 =
+* Fixed: the live preview on the Settings page now shows weekday names and real dates under the right weekdays.
+
 = 1.1.0 =
 * Redesigned booking widget and admin screens.
 * New settings design and Kenvo branding in the admin.
