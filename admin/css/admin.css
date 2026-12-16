@@ -49,3 +49,8 @@
 	background: #fcf0f1;
 	color: #8a2424;
 }
+
+.kenvo-cb-status.is-pending {
+	background: #fcf9e8;
+	color: #674600;
+}

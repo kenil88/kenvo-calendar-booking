@@ -7,6 +7,9 @@
 
 defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
 
+// The scheduled event is not user data, so it always goes.
+wp_clear_scheduled_hook( 'kenvo_cb_cleanup_pending' );
+
 $kenvo_cb_settings = get_option( 'kenvo_cb_settings', array() );
 
 if ( empty( $kenvo_cb_settings['delete_data'] ) ) {
@@ -30,6 +33,7 @@ global $wpdb;
 // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange
 $wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $wpdb->prefix . 'kenvo_cb_bookings' ) );
 $wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $wpdb->prefix . 'kenvo_cb_days_off' ) );
+$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $wpdb->prefix . 'kenvo_cb_meeting_types' ) );
 $wpdb->query(
 	$wpdb->prepare(
 		"DELETE FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s",
@@ -39,6 +43,6 @@ $wpdb->query(
 );
 // phpcs:enable
 
-foreach ( array( 'kenvo_cb_settings', 'kenvo_cb_google_tokens', 'kenvo_cb_db_version', 'kenvo_cb_busy_version' ) as $kenvo_cb_option ) {
+foreach ( array( 'kenvo_cb_settings', 'kenvo_cb_google_tokens', 'kenvo_cb_db_version', 'kenvo_cb_busy_version', 'kenvo_cb_default_meeting_type' ) as $kenvo_cb_option ) {
 	delete_option( $kenvo_cb_option );
 }

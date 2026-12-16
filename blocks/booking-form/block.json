@@ -2,7 +2,7 @@
 	"$schema": "https://schemas.wp.org/trunk/block.json",
 	"apiVersion": 3,
 	"name": "kenvo-calendar-booking/booking-form",
-	"version": "1.0.0",
+	"version": "1.1.0",
 	"title": "Kenvo Booking Calendar",
 	"category": "widgets",
 	"icon": "calendar-alt",
@@ -11,6 +11,10 @@
 	"textdomain": "kenvo-calendar-booking",
 	"attributes": {
 		"title": {
+			"type": "string",
+			"default": ""
+		},
+		"meetingType": {
 			"type": "string",
 			"default": ""
 		}

@@ -29,12 +29,28 @@ class Kenvo_CB_Emails {
 			__( 'Your booking is confirmed:', 'kenvo-calendar-booking' ),
 			self::when( $booking, $booking->timezone ),
 			'',
+		);
+		if ( $booking->meeting_url ) {
+			$lines[] = __( 'Join the meeting:', 'kenvo-calendar-booking' );
+			$lines[] = esc_url_raw( $booking->meeting_url );
+			$lines[] = '';
+		}
+		array_push(
+			$lines,
 			__( 'Need to cancel? Use this link:', 'kenvo-calendar-booking' ),
 			self::cancel_url( $booking ),
 			'',
-			$site,
+			$site
 		);
-		self::send( $booking->email, $subject, $lines );
+
+		$ics = Kenvo_CB_ICS::write_temp_file( $booking );
+		try {
+			self::send( $booking->email, $subject, $lines, '', $ics ? array( 'booking.ics' => $ics ) : array() );
+		} finally {
+			if ( $ics ) {
+				wp_delete_file( $ics );
+			}
+		}
 
 		/* translators: %s: visitor name */
 		$subject = sprintf( __( 'New booking: %s', 'kenvo-calendar-booking' ), $booking->name );
@@ -47,11 +63,20 @@ class Kenvo_CB_Emails {
 			sprintf( __( 'Email: %s', 'kenvo-calendar-booking' ), $booking->email ),
 			/* translators: %s: visitor phone */
 			sprintf( __( 'Phone: %s', 'kenvo-calendar-booking' ), $booking->phone ? $booking->phone : '—' ),
-			'',
-			$booking->notes,
-			'',
-			admin_url( 'admin.php?page=kenvo-cb-bookings' ),
 		);
+		foreach ( Kenvo_CB_Form_Fields::describe( $booking ) as $field ) {
+			$lines[] = $field['label'] . ': ' . $field['value'];
+		}
+		$type = Kenvo_CB_Meeting_Types::get( $booking->meeting_type_id );
+		if ( $type && Kenvo_CB_Meeting_Types::default_id() !== $type->id ) {
+			/* translators: %s: meeting type name */
+			$lines[] = sprintf( __( 'Meeting type: %s', 'kenvo-calendar-booking' ), $type->name );
+		}
+		if ( $booking->meeting_url ) {
+			/* translators: %s: video meeting link */
+			$lines[] = sprintf( __( 'Meeting link: %s', 'kenvo-calendar-booking' ), esc_url_raw( $booking->meeting_url ) );
+		}
+		array_push( $lines, '', $booking->notes, '', admin_url( 'admin.php?page=kenvo-cb-bookings' ) );
 		self::send( Kenvo_CB_Settings::get( 'notify_email' ), $subject, $lines, $booking->email );
 	}
 
@@ -128,12 +153,13 @@ class Kenvo_CB_Emails {
 	/**
 	 * Send a plain-text email.
 	 *
-	 * @param string $to       Recipient.
-	 * @param string $subject  Subject.
-	 * @param array  $lines    Body lines.
-	 * @param string $reply_to Optional Reply-To.
+	 * @param string $to          Recipient.
+	 * @param string $subject     Subject.
+	 * @param array  $lines       Body lines.
+	 * @param string $reply_to    Optional Reply-To.
+	 * @param array  $attachments Optional. File name => path.
 	 */
-	private static function send( $to, $subject, array $lines, $reply_to = '' ) {
+	private static function send( $to, $subject, array $lines, $reply_to = '', array $attachments = array() ) {
 		if ( ! is_email( $to ) ) {
 			return;
 		}
@@ -145,17 +171,21 @@ class Kenvo_CB_Emails {
 		/**
 		 * Filter a notification before it is sent.
 		 *
-		 * @param array $email { to, subject, message, headers }.
+		 * @since 1.0.0
+		 * @since 1.1.0 Added attachments (file name => path).
+		 *
+		 * @param array $email { to, subject, message, headers, attachments }.
 		 */
 		$email = apply_filters(
 			'kenvo_cb_email',
 			array(
-				'to'      => $to,
-				'subject' => $subject,
-				'message' => implode( "\n", $lines ),
-				'headers' => $headers,
+				'to'          => $to,
+				'subject'     => $subject,
+				'message'     => implode( "\n", $lines ),
+				'headers'     => $headers,
+				'attachments' => $attachments,
 			)
 		);
-		wp_mail( $email['to'], $email['subject'], $email['message'], $email['headers'] );
+		wp_mail( $email['to'], $email['subject'], $email['message'], $email['headers'], isset( $email['attachments'] ) ? $email['attachments'] : array() );
 	}
 }

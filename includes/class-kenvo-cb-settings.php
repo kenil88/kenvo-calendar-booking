@@ -44,6 +44,7 @@ class Kenvo_CB_Settings {
 			'google_check_busy'      => 1,
 			'google_sync_days_off'   => 1,
 			'google_invite_attendee' => 1,
+			'google_meet'            => 1,
 			'delete_data'            => 0,
 		);
 	}
@@ -95,18 +96,7 @@ class Kenvo_CB_Settings {
 		$clean['min_notice']    = self::bounded_int( $input, 'min_notice', 0, 720, 2 );
 		$clean['max_days']      = self::bounded_int( $input, 'max_days', 1, 365, 30 );
 
-		$clean['weekly_hours'] = array();
-		for ( $day = 0; $day < 7; $day++ ) {
-			$row   = isset( $input['weekly_hours'][ $day ] ) ? (array) $input['weekly_hours'][ $day ] : array();
-			$start = isset( $row['start'] ) ? self::time( $row['start'] ) : '09:00';
-			$end   = isset( $row['end'] ) ? self::time( $row['end'] ) : '17:00';
-
-			$clean['weekly_hours'][ $day ] = array(
-				'enabled' => empty( $row['enabled'] ) ? 0 : 1,
-				'start'   => $start,
-				'end'     => ( $end > $start ) ? $end : $start,
-			);
-		}
+		$clean['weekly_hours'] = self::sanitize_weekly_hours( isset( $input['weekly_hours'] ) ? $input['weekly_hours'] : array() );
 
 		$email                 = isset( $input['notify_email'] ) ? sanitize_email( $input['notify_email'] ) : '';
 		$clean['notify_email'] = is_email( $email ) ? $email : get_option( 'admin_email' );
@@ -121,12 +111,35 @@ class Kenvo_CB_Settings {
 		$calendar                    = isset( $input['google_calendar_id'] ) ? sanitize_text_field( $input['google_calendar_id'] ) : '';
 		$clean['google_calendar_id'] = '' !== $calendar ? $calendar : 'primary';
 
-		foreach ( array( 'google_check_busy', 'google_sync_days_off', 'google_invite_attendee', 'delete_data' ) as $flag ) {
+		foreach ( array( 'google_check_busy', 'google_sync_days_off', 'google_invite_attendee', 'google_meet', 'delete_data' ) as $flag ) {
 			$clean[ $flag ] = empty( $input[ $flag ] ) ? 0 : 1;
 		}
 
 		Kenvo_CB_Google_Calendar::flush_busy_cache();
 
+		return $clean;
+	}
+
+	/**
+	 * Sanitize a week of opening hours. Missing days are closed.
+	 *
+	 * @param mixed $input Days 0 (Sunday) to 6, each { enabled, start, end }.
+	 * @return array
+	 */
+	public static function sanitize_weekly_hours( $input ) {
+		$input = is_array( $input ) ? $input : array();
+		$clean = array();
+		for ( $day = 0; $day < 7; $day++ ) {
+			$row   = isset( $input[ $day ] ) ? (array) $input[ $day ] : array();
+			$start = isset( $row['start'] ) ? self::time( $row['start'] ) : '09:00';
+			$end   = isset( $row['end'] ) ? self::time( $row['end'] ) : '17:00';
+
+			$clean[ $day ] = array(
+				'enabled' => empty( $row['enabled'] ) ? 0 : 1,
+				'start'   => $start,
+				'end'     => ( $end > $start ) ? $end : $start,
+			);
+		}
 		return $clean;
 	}
 

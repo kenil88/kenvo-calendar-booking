@@ -189,10 +189,10 @@ class Kenvo_CB_Google_Calendar {
 	}
 
 	/**
-	 * Create the calendar event for a booking.
+	 * Create the calendar event for a booking, with a Google Meet link if enabled.
 	 *
 	 * @param object $booking Booking row.
-	 * @return string|WP_Error Event ID.
+	 * @return array|WP_Error { id: string, meeting_url: string }. The URL is empty without Meet.
 	 */
 	public static function create_booking_event( $booking ) {
 		$title = str_replace( '{name}', $booking->name, (string) Kenvo_CB_Settings::get( 'event_title' ) );
@@ -217,7 +217,7 @@ class Kenvo_CB_Google_Calendar {
 			'end'         => array( 'dateTime' => gmdate( 'Y-m-d\TH:i:s\Z', strtotime( $booking->end_utc . ' UTC' ) ) ),
 		);
 
-		$query = '';
+		$query = array();
 		if ( Kenvo_CB_Settings::get( 'google_invite_attendee' ) ) {
 			$event['attendees'] = array(
 				array(
@@ -225,7 +225,16 @@ class Kenvo_CB_Google_Calendar {
 					'displayName' => $booking->name,
 				),
 			);
-			$query              = '?sendUpdates=all';
+
+			$query['sendUpdates'] = 'all';
+		}
+		if ( Kenvo_CB_Settings::get( 'google_meet' ) ) {
+			$event['conferenceData'] = array(
+				'createRequest' => array(
+					'requestId'             => wp_generate_uuid4(),
+					'conferenceSolutionKey' => array( 'type' => 'hangoutsMeet' ),
+				),
+			);
 		}
 
 		/**
@@ -236,12 +245,41 @@ class Kenvo_CB_Google_Calendar {
 		 */
 		$event = apply_filters( 'kenvo_cb_google_event', $event, $booking );
 
-		$result = self::request( 'POST', self::calendar_path() . '/events' . $query, $event );
+		// Without this parameter Google ignores conferenceData.
+		if ( isset( $event['conferenceData'] ) ) {
+			$query['conferenceDataVersion'] = 1;
+		}
+
+		$result = self::request( 'POST', self::events_path( $query ), $event );
+
+		// Some calendars do not allow Meet. A booking without a link is better than no event.
+		if ( is_wp_error( $result ) && isset( $event['conferenceData'] ) ) {
+			$error = $result->get_error_data();
+			if ( isset( $error['status'] ) && 400 === $error['status'] ) {
+				unset( $event['conferenceData'], $query['conferenceDataVersion'] );
+				$result = self::request( 'POST', self::events_path( $query ), $event );
+			}
+		}
 		if ( is_wp_error( $result ) ) {
 			return $result;
 		}
 		self::flush_busy_cache();
-		return isset( $result['id'] ) ? (string) $result['id'] : new WP_Error( 'kenvo_cb_google', 'No event ID returned.' );
+		if ( empty( $result['id'] ) ) {
+			return new WP_Error( 'kenvo_cb_google', 'No event ID returned.' );
+		}
+
+		// Meet links are created asynchronously; if it was not ready yet, look once more.
+		if ( isset( $event['conferenceData'] ) && empty( $result['hangoutLink'] ) ) {
+			$latest = self::request( 'GET', self::calendar_path() . '/events/' . rawurlencode( $result['id'] ) );
+			if ( ! is_wp_error( $latest ) && ! empty( $latest['hangoutLink'] ) ) {
+				$result['hangoutLink'] = $latest['hangoutLink'];
+			}
+		}
+
+		return array(
+			'id'          => (string) $result['id'],
+			'meeting_url' => empty( $result['hangoutLink'] ) ? '' : esc_url_raw( $result['hangoutLink'], array( 'https' ) ),
+		);
 	}
 
 	/**
@@ -299,6 +337,16 @@ class Kenvo_CB_Google_Calendar {
 	 */
 	private static function calendar_path() {
 		return '/calendars/' . rawurlencode( Kenvo_CB_Settings::get( 'google_calendar_id' ) );
+	}
+
+	/**
+	 * /calendars/{id}/events path with a query string.
+	 *
+	 * @param array $query Query parameters.
+	 * @return string
+	 */
+	private static function events_path( array $query ) {
+		return self::calendar_path() . '/events' . ( $query ? '?' . http_build_query( $query, '', '&' ) : '' );
 	}
 
 	/**

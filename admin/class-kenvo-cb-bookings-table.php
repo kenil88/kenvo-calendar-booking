@@ -54,6 +54,7 @@ class Kenvo_CB_Bookings_Table extends WP_List_Table {
 			'notes'   => __( 'Notes', 'kenvo-calendar-booking' ),
 			'status'  => __( 'Status', 'kenvo-calendar-booking' ),
 			'google'  => __( 'Google', 'kenvo-calendar-booking' ),
+			'meeting' => __( 'Meeting link', 'kenvo-calendar-booking' ),
 		);
 	}
 
@@ -132,7 +133,7 @@ class Kenvo_CB_Bookings_Table extends WP_List_Table {
 	protected function column_when( $item ) {
 		$out = '<strong>' . esc_html( Kenvo_CB_Emails::when( $item, '' ) ) . '</strong>';
 
-		if ( 'confirmed' === $item->status && strtotime( $item->start_utc . ' UTC' ) > time() ) {
+		if ( 'cancelled' !== $item->status && strtotime( $item->start_utc . ' UTC' ) > time() ) {
 			$url = wp_nonce_url(
 				add_query_arg(
 					array(
@@ -175,11 +176,19 @@ class Kenvo_CB_Bookings_Table extends WP_List_Table {
 			case 'notes':
 				return $item->notes ? esc_html( wp_trim_words( $item->notes, 15 ) ) : '—';
 			case 'status':
-				return 'cancelled' === $item->status
-					? '<span class="kenvo-cb-status is-cancelled">' . esc_html__( 'Cancelled', 'kenvo-calendar-booking' ) . '</span>'
-					: '<span class="kenvo-cb-status is-confirmed">' . esc_html__( 'Confirmed', 'kenvo-calendar-booking' ) . '</span>';
+				if ( 'cancelled' === $item->status ) {
+					return '<span class="kenvo-cb-status is-cancelled">' . esc_html__( 'Cancelled', 'kenvo-calendar-booking' ) . '</span>';
+				}
+				if ( 'pending_payment' === $item->status ) {
+					return '<span class="kenvo-cb-status is-pending">' . esc_html__( 'Pending payment', 'kenvo-calendar-booking' ) . '</span>';
+				}
+				return '<span class="kenvo-cb-status is-confirmed">' . esc_html__( 'Confirmed', 'kenvo-calendar-booking' ) . '</span>';
 			case 'google':
 				return $item->google_event_id ? esc_html__( 'Synced', 'kenvo-calendar-booking' ) : '—';
+			case 'meeting':
+				return $item->meeting_url
+					? '<a href="' . esc_url( $item->meeting_url ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( 'Join', 'kenvo-calendar-booking' ) . '</a>'
+					: '—';
 		}
 		return '';
 	}

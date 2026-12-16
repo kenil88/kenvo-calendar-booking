@@ -47,6 +47,15 @@ class Kenvo_CB_Admin {
 		add_submenu_page( 'kenvo-cb-bookings', __( 'Bookings', 'kenvo-calendar-booking' ), __( 'Bookings', 'kenvo-calendar-booking' ), self::CAP, 'kenvo-cb-bookings', array( __CLASS__, 'page_bookings' ) );
 		add_submenu_page( 'kenvo-cb-bookings', __( 'Days Off', 'kenvo-calendar-booking' ), __( 'Days Off', 'kenvo-calendar-booking' ), self::CAP, 'kenvo-cb-days-off', array( __CLASS__, 'page_days_off' ) );
 		add_submenu_page( 'kenvo-cb-bookings', __( 'Settings', 'kenvo-calendar-booking' ), __( 'Settings', 'kenvo-calendar-booking' ), self::CAP, 'kenvo-cb-settings', array( __CLASS__, 'page_settings' ) );
+
+		/**
+		 * Fires after the plugin's admin menu is registered.
+		 *
+		 * @since 1.1.0
+		 *
+		 * @param string $parent_slug Parent slug to pass to add_submenu_page().
+		 */
+		do_action( 'kenvo_cb_admin_menu', 'kenvo-cb-bookings' );
 	}
 
 	/**
@@ -204,7 +213,8 @@ class Kenvo_CB_Admin {
 	 * Settings page.
 	 */
 	public static function page_settings() {
-		$s      = Kenvo_CB_Settings::all();
+		// "Booking rules" edit the default meeting type.
+		$s      = array_merge( Kenvo_CB_Settings::all(), Kenvo_CB_Meeting_Types::default_rules() );
 		$name   = Kenvo_CB_Settings::OPTION;
 		$days   = array(
 			0 => __( 'Sunday', 'kenvo-calendar-booking' ),
@@ -326,7 +336,8 @@ class Kenvo_CB_Admin {
 							<fieldset>
 								<label><input type="checkbox" name="<?php echo esc_attr( $name ); ?>[google_check_busy]" value="1" <?php checked( $s['google_check_busy'] ); ?>> <?php esc_html_e( 'Hide times when I am busy in Google Calendar', 'kenvo-calendar-booking' ); ?></label><br>
 								<label><input type="checkbox" name="<?php echo esc_attr( $name ); ?>[google_sync_days_off]" value="1" <?php checked( $s['google_sync_days_off'] ); ?>> <?php esc_html_e( 'Add days off to Google Calendar as all-day events', 'kenvo-calendar-booking' ); ?></label><br>
-								<label><input type="checkbox" name="<?php echo esc_attr( $name ); ?>[google_invite_attendee]" value="1" <?php checked( $s['google_invite_attendee'] ); ?>> <?php esc_html_e( 'Add the visitor as a guest (Google emails them an invitation)', 'kenvo-calendar-booking' ); ?></label>
+								<label><input type="checkbox" name="<?php echo esc_attr( $name ); ?>[google_invite_attendee]" value="1" <?php checked( $s['google_invite_attendee'] ); ?>> <?php esc_html_e( 'Add the visitor as a guest (Google emails them an invitation)', 'kenvo-calendar-booking' ); ?></label><br>
+								<label><input type="checkbox" name="<?php echo esc_attr( $name ); ?>[google_meet]" value="1" <?php checked( $s['google_meet'] ); ?>> <?php esc_html_e( 'Add a Google Meet link', 'kenvo-calendar-booking' ); ?></label>
 							</fieldset>
 						</td>
 					</tr>

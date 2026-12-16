@@ -4,7 +4,7 @@ Tags: booking, appointment, calendar, google calendar, scheduling
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.0
+Stable tag: 1.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -22,17 +22,37 @@ Kenvo Calendar Booking lets visitors pick an open date and time on your site and
 * Optional Google Calendar sync:
   * Busy times in your Google Calendar are hidden from visitors.
   * Each booking is added to your calendar, and the visitor can be added as a guest.
+  * Each booking can get its own Google Meet link, shown to the visitor and in your bookings list.
   * Days off are added as all-day events.
 * Times are shown in each visitor's own timezone.
-* Confirmation and cancellation emails, with a secure cancel link for visitors.
+* Confirmation and cancellation emails, with a secure cancel link and a calendar file (.ics) for visitors.
 * Bookings screen with Upcoming, Past and Cancelled views, search and one-click cancellation.
 * Works with the WordPress privacy tools (export and erase personal data) and adds suggested privacy policy text.
 * Lightweight: no jQuery and no external libraries on the front end.
 
 **Developer hooks**
 
-* `kenvo_cb_booking_created` (action), `kenvo_cb_booking_cancelled` (action)
-* `kenvo_cb_slots`, `kenvo_cb_google_event`, `kenvo_cb_email`, `kenvo_cb_rate_limit` (filters)
+Actions:
+
+* `kenvo_cb_loaded` – the plugin has booted and its classes are available.
+* `kenvo_cb_booking_created` ( `$booking` ) – a booking was saved. Check `$booking->status`; it may be awaiting payment.
+* `kenvo_cb_booking_cancelled` ( `$booking`, `$by` ) – a booking was cancelled by `customer`, `admin` or `system`.
+* `kenvo_cb_booking_status_changed` ( `$booking`, `$old`, `$new` ) – the status of an existing booking changed.
+* `kenvo_cb_admin_menu` ( `$parent_slug` ) – the admin menu is registered; add submenus here.
+* `kenvo_cb_rest_init` ( `$namespace` ) – the REST routes are registered; add routes here.
+
+Filters:
+
+* `kenvo_cb_meeting_types` ( `$types` ) – the list of meeting types.
+* `kenvo_cb_form_fields` ( `$fields`, `$meeting_type` ) – the booking form fields. Supported types: text, email, tel, textarea, select and checkbox.
+* `kenvo_cb_pre_create_booking` ( `null`, `$data`, `$request` ) – return a `WP_Error` to refuse a booking, or an array to set its `status` and add data such as `redirect_url` to the response.
+* `kenvo_cb_slots` ( `$slots`, `$date`, `$meeting_type` ) – the open times for a date.
+* `kenvo_cb_frontend_config` ( `$config` ) – the configuration passed to the booking widget.
+* `kenvo_cb_google_event` ( `$event`, `$booking` ) – the Google Calendar event before it is created.
+* `kenvo_cb_email` ( `$email` ) – an email before it is sent.
+* `kenvo_cb_rate_limit` ( `$limit` ) – the maximum booking attempts per IP address per 10 minutes.
+
+Each hook is documented in full where it is called in the source code.
 
 == Installation ==
 
@@ -65,7 +85,7 @@ No. The slot is checked again on the server right before a booking is saved, so 
 
 = Where is my data stored? =
 
-Bookings and days off are stored in two database tables on your own site. Nothing is sent anywhere except to Google, and only if you connect Google Calendar.
+Bookings, days off and meeting types are stored in database tables on your own site. Nothing is sent anywhere except to Google, and only if you connect Google Calendar.
 
 = What happens when I delete the plugin? =
 
@@ -79,7 +99,7 @@ When connected, the plugin sends data to Google:
 
 * **When an administrator connects or disconnects**: the OAuth authorization code or token is sent to `oauth2.googleapis.com` to obtain or revoke access.
 * **When visitors view available times**: the date range being viewed is sent to the Google Calendar free/busy endpoint, to hide times when the administrator is busy. No visitor data is sent.
-* **When a visitor books**: the booking time, the visitor's name, email address, phone number (if given) and notes are sent to create an event in the administrator's calendar. If "Add the visitor as a guest" is on, Google emails the visitor an invitation.
+* **When a visitor books**: the booking time, the visitor's name, email address, phone number (if given) and notes are sent to create an event in the administrator's calendar. If "Add the visitor as a guest" is on, Google emails the visitor an invitation. If "Add a Google Meet link" is on, Google is also asked to create a Meet link for the event.
 * **When a booking is cancelled or a day off is added or removed**: the related event is created or deleted.
 
 Google Terms of Service: https://policies.google.com/terms
@@ -95,10 +115,20 @@ Google APIs Terms of Service: https://developers.google.com/terms
 
 == Changelog ==
 
+= 1.1.0 =
+* New: Google Meet links for bookings when Google Calendar is connected, shown in emails, on the confirmation screen and in the bookings list. On by default; turn it off under Kenvo Booking → Settings.
+* New: a calendar file (.ics) is attached to the visitor's confirmation email.
+* New: meeting types in the database, block, shortcode and REST API. Your existing booking rules become the default type.
+* New: more hooks for developers, listed under "Developer hooks".
+* Fixed: the booking calendar did not load on sites using plain permalinks.
+
 = 1.0.0 =
 * Initial release.
 
 == Upgrade Notice ==
+
+= 1.1.0 =
+Adds Google Meet links and calendar file attachments. Your bookings and settings are kept. If Google Calendar is connected, new bookings get a Meet link unless you turn it off.
 
 = 1.0.0 =
 Initial release.

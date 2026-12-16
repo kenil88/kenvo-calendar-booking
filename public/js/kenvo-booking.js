@@ -12,6 +12,7 @@
 		return;
 	}
 	var t = cfg.i18n;
+	var CORE_FIELDS = [ 'name', 'email', 'phone', 'notes' ];
 	var visitorTz = 'UTC';
 	try {
 		visitorTz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
@@ -55,6 +56,10 @@
 	function api( path, options ) {
 		options = options || {};
 		options.headers = Object.assign( { 'X-WP-Nonce': cfg.nonce }, options.headers || {} );
+		// With plain permalinks the REST URL already has a query string (?rest_route=...).
+		if ( cfg.restUrl.indexOf( '?' ) > -1 ) {
+			path = path.replace( '?', '&' );
+		}
 		return fetch( cfg.restUrl + path, options ).then( function ( res ) {
 			return res.json().then( function ( body ) {
 				if ( ! res.ok ) {
@@ -86,17 +91,100 @@
 		);
 	}
 
+	/**
+	 * Active meeting types. A page cached before version 1.1.0 has no types in its
+	 * config, so describe the single type it was printed for.
+	 */
+	function getTypes() {
+		if ( cfg.types && cfg.types.length ) {
+			return cfg.types;
+		}
+		return [
+			{
+				slug: '',
+				maxDate: cfg.maxDate,
+				fields: [
+					{ name: 'name', type: 'text', label: t.name, required: true, autocomplete: 'name' },
+					{ name: 'email', type: 'email', label: t.email, required: true, autocomplete: 'email' },
+					{ name: 'phone', type: 'tel', label: t.phone, autocomplete: 'tel' },
+					{ name: 'notes', type: 'textarea', label: t.notes, maxlength: 2000 },
+				],
+			},
+		];
+	}
+
+	function findType( types, slug ) {
+		return types.filter( function ( type ) {
+			return type.slug === slug;
+		} )[ 0 ];
+	}
+
 	/* ---------- widget ---------- */
 
 	function Widget( root ) {
-		var today = cfg.today.split( '-' );
+		var types = getTypes();
+		var slug = root.getAttribute( 'data-kenvo-cb-type' ) || '';
+
 		this.root = root.querySelector( '.kenvo-cb__app' );
+		this.choices = slug === 'all' && types.length > 1 ? types : null;
+		this.start( this.choices ? null : findType( types, slug ) || findType( types, cfg.defaultType ) || types[ 0 ] );
+	}
+
+	/**
+	 * Begin a booking: with the calendar of a type, or with the list of types.
+	 */
+	Widget.prototype.start = function ( type ) {
+		var today = cfg.today.split( '-' );
+		this.type = type;
 		this.year = +today[ 0 ];
 		this.month = +today[ 1 ];
 		this.date = null;
 		this.slot = null;
-		this.renderCalendar();
-	}
+		if ( type ) {
+			this.renderCalendar();
+		} else {
+			this.renderTypes();
+		}
+	};
+
+	Widget.prototype.typeQuery = function () {
+		return this.type.slug ? '&meeting_type=' + encodeURIComponent( this.type.slug ) : '';
+	};
+
+	Widget.prototype.renderTypes = function () {
+		var self = this;
+		this.clear();
+		this.root.appendChild(
+			h( 'div', { className: 'kenvo-cb__body' }, [
+				h( 'p', { className: 'kenvo-cb__step', text: t.selectType } ),
+				h(
+					'div',
+					{ className: 'kenvo-cb__types' },
+					this.choices.map( function ( type ) {
+						var card = h(
+							'button',
+							{
+								type: 'button',
+								className: 'kenvo-cb__type',
+								onClick: function () {
+									self.start( type );
+								},
+							},
+							[
+								h( 'span', { className: 'kenvo-cb__type-name', text: type.name } ),
+								h( 'span', { className: 'kenvo-cb__type-duration', text: t.minutes.replace( '%d', type.duration ) } ),
+								type.description ? h( 'span', { className: 'kenvo-cb__type-description', text: type.description } ) : null,
+							]
+						);
+						if ( type.color ) {
+							card.style.setProperty( '--kenvo-cb-type', type.color );
+						}
+						return card;
+					} )
+				),
+			] )
+		);
+	};
 
 	Widget.prototype.clear = function () {
 		this.root.textContent = '';
@@ -113,7 +201,7 @@
 	Widget.prototype.renderCalendar = function () {
 		var self = this;
 		var minKey = cfg.today.slice( 0, 7 );
-		var maxKey = cfg.maxDate.slice( 0, 7 );
+		var maxKey = this.type.maxDate.slice( 0, 7 );
 		var key = this.monthKey( this.year, this.month );
 
 		this.clear();
@@ -144,7 +232,17 @@
 		] );
 
 		var grid = h( 'div', { className: 'kenvo-cb__grid', role: 'grid' } );
-		var body = h( 'div', { className: 'kenvo-cb__body' }, [ h( 'p', { className: 'kenvo-cb__step', text: t.selectDate } ), header, grid ] );
+		var body = h( 'div', { className: 'kenvo-cb__body' }, [
+			this.choices
+				? this.backButton( function () {
+						self.start( null );
+				  } )
+				: null,
+			this.choices ? h( 'h4', { className: 'kenvo-cb__date', text: this.type.name } ) : null,
+			h( 'p', { className: 'kenvo-cb__step', text: t.selectDate } ),
+			header,
+			grid,
+		] );
 		this.root.appendChild( body );
 		this.root.appendChild( h( 'p', { className: 'kenvo-cb__tz', text: t.timezoneNote.replace( '%s', visitorTz ) } ) );
 
@@ -160,7 +258,7 @@
 		var loading = this.status( t.loading );
 		body.appendChild( loading );
 
-		api( 'availability?month=' + key )
+		api( 'availability?month=' + key + this.typeQuery() )
 			.then( function ( res ) {
 				loading.remove();
 				var available = {};
@@ -240,7 +338,7 @@
 		var loading = this.status( t.loading );
 		wrap.appendChild( loading );
 
-		api( 'slots?date=' + this.date )
+		api( 'slots?date=' + this.date + this.typeQuery() )
 			.then( function ( res ) {
 				loading.remove();
 				if ( ! res.slots || ! res.slots.length ) {
@@ -267,13 +365,67 @@
 			} );
 	};
 
-	Widget.prototype.field = function ( name, label, type, required ) {
-		var id = 'kenvo-cb-' + name + '-' + Math.random().toString( 36 ).slice( 2, 8 );
-		var input =
-			type === 'textarea'
-				? h( 'textarea', { id: id, name: name, rows: '3', maxlength: '2000' } )
-				: h( 'input', { id: id, name: name, type: type, required: required, autocomplete: name === 'phone' ? 'tel' : name } );
-		return h( 'p', { className: 'kenvo-cb__field' }, [ h( 'label', { for: id, text: label + ( required ? ' *' : '' ) } ), input ] );
+	/**
+	 * Render one field as defined in PHP (see the kenvo_cb_form_fields filter).
+	 */
+	Widget.prototype.field = function ( field ) {
+		var id = 'kenvo-cb-' + field.name + '-' + Math.random().toString( 36 ).slice( 2, 8 );
+		var label = h( 'label', { for: id, text: field.label + ( field.required ? ' *' : '' ) } );
+		var attrs = {
+			id: id,
+			name: field.name,
+			required: !! field.required,
+			autocomplete: field.autocomplete || null,
+		};
+
+		if ( field.type === 'checkbox' ) {
+			attrs.type = 'checkbox';
+			attrs.value = '1';
+			return h( 'p', { className: 'kenvo-cb__field is-checkbox' }, [ h( 'input', attrs ), label ] );
+		}
+
+		if ( field.type === 'select' ) {
+			var options = [ h( 'option', { value: '', text: field.placeholder || t.choose } ) ].concat(
+				( field.options || [] ).map( function ( option ) {
+					return h( 'option', { value: option.value, text: option.label } );
+				} )
+			);
+			return h( 'p', { className: 'kenvo-cb__field' }, [ label, h( 'select', attrs, options ) ] );
+		}
+
+		attrs.placeholder = field.placeholder || null;
+		attrs.maxlength = field.maxlength || null;
+		if ( field.type === 'textarea' ) {
+			attrs.rows = '3';
+			return h( 'p', { className: 'kenvo-cb__field' }, [ label, h( 'textarea', attrs ) ] );
+		}
+		attrs.type = field.type;
+		return h( 'p', { className: 'kenvo-cb__field' }, [ label, h( 'input', attrs ) ] );
+	};
+
+	/**
+	 * Request body: core fields at the top level, added fields under "fields".
+	 */
+	Widget.prototype.payload = function ( form ) {
+		var data = new FormData( form );
+		var body = {
+			website: data.get( 'website' ) || '',
+			start: this.slot.start,
+			timezone: visitorTz,
+			fields: {},
+		};
+		if ( this.type.slug ) {
+			body.meeting_type = this.type.slug;
+		}
+		this.type.fields.forEach( function ( field ) {
+			var value = data.get( field.name ) || '';
+			if ( CORE_FIELDS.indexOf( field.name ) > -1 ) {
+				body[ field.name ] = value;
+			} else {
+				body.fields[ field.name ] = field.type === 'checkbox' ? !! value : value;
+			}
+		} );
+		return body;
 	};
 
 	Widget.prototype.renderForm = function () {
@@ -296,7 +448,6 @@
 				novalidate: false,
 				onSubmit: function ( ev ) {
 					ev.preventDefault();
-					var data = new FormData( form );
 					error.textContent = '';
 					submit.disabled = true;
 					submit.textContent = t.submitting;
@@ -304,18 +455,16 @@
 					api( 'bookings', {
 						method: 'POST',
 						headers: { 'Content-Type': 'application/json' },
-						body: JSON.stringify( {
-							name: data.get( 'name' ),
-							email: data.get( 'email' ),
-							phone: data.get( 'phone' ) || '',
-							notes: data.get( 'notes' ) || '',
-							website: data.get( 'website' ) || '',
-							start: slot.start,
-							timezone: visitorTz,
-						} ),
+						body: JSON.stringify( self.payload( form ) ),
 					} )
-						.then( function () {
-							self.renderDone();
+						.then( function ( booking ) {
+							// An add-on can send the visitor elsewhere, such as to a payment page.
+							if ( booking.redirect_url ) {
+								submit.textContent = t.redirecting;
+								window.location.assign( booking.redirect_url );
+								return;
+							}
+							self.renderDone( booking );
 						} )
 						.catch( function ( err ) {
 							submit.disabled = false;
@@ -325,15 +474,7 @@
 						} );
 				},
 			},
-			[
-				this.field( 'name', t.name, 'text', true ),
-				this.field( 'email', t.email, 'email', true ),
-				this.field( 'phone', t.phone, 'tel', false ),
-				this.field( 'notes', t.notes, 'textarea', false ),
-				trap,
-				error,
-				submit,
-			]
+			this.type.fields.map( this.field, this ).concat( [ trap, error, submit ] )
 		);
 
 		this.root.appendChild(
@@ -346,25 +487,29 @@
 				form,
 			] )
 		);
-		form.querySelector( 'input' ).focus();
+		form.querySelector( 'input, select, textarea' ).focus();
 	};
 
-	Widget.prototype.renderDone = function () {
+	Widget.prototype.renderDone = function ( booking ) {
 		var self = this;
+		var confirmed = ! booking.status || booking.status === 'confirmed';
 		this.clear();
 		this.root.appendChild(
 			h( 'div', { className: 'kenvo-cb__body kenvo-cb__done' }, [
 				h( 'div', { className: 'kenvo-cb__check', 'aria-hidden': 'true', text: '✓' } ),
-				h( 'h4', { text: t.booked } ),
+				h( 'h4', { text: confirmed ? t.booked : t.received } ),
 				h( 'p', { text: formatLongDate( this.date ) + ' · ' + formatTime( this.slot.start ) + ' – ' + formatTime( this.slot.end ) } ),
-				h( 'p', { text: t.bookedMsg } ),
+				h( 'p', { text: confirmed ? t.bookedMsg : t.receivedMsg } ),
+				confirmed && booking.meeting_url
+					? h( 'p', {}, [
+							h( 'a', { className: 'kenvo-cb__join', href: booking.meeting_url, target: '_blank', rel: 'noopener noreferrer', text: t.joinMeeting } ),
+					  ] )
+					: null,
 				h( 'button', {
 					type: 'button',
 					className: 'kenvo-cb__back',
 					onClick: function () {
-						self.date = null;
-						self.slot = null;
-						self.renderCalendar();
+						self.start( self.choices ? null : self.type );
 					},
 					text: t.bookAnother,
 				} ),

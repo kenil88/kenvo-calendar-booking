@@ -164,12 +164,74 @@ button.kenvo-cb__day {
 }
 
 .kenvo-cb__field input,
+.kenvo-cb__field select,
 .kenvo-cb__field textarea {
 	width: 100%;
 	padding: 10px 12px;
 	border: 1px solid var(--kenvo-cb-border);
 	border-radius: 8px;
 	font: inherit;
+}
+
+.kenvo-cb__field.is-checkbox {
+	display: flex;
+	align-items: flex-start;
+	gap: 8px;
+}
+
+.kenvo-cb__field.is-checkbox input {
+	flex: none;
+	width: auto;
+	margin: 0.2em 0 0;
+}
+
+.kenvo-cb__field.is-checkbox label {
+	margin: 0;
+	font-weight: 400;
+}
+
+.kenvo-cb__types {
+	display: grid;
+	gap: 8px;
+}
+
+.kenvo-cb__type {
+	display: grid;
+	grid-template-columns: 1fr auto;
+	gap: 4px 12px;
+	padding: 12px 14px;
+	border: 1px solid var(--kenvo-cb-border);
+	border-left: 4px solid var(--kenvo-cb-type, var(--kenvo-cb-accent));
+	border-radius: 8px;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	text-align: left;
+	cursor: pointer;
+}
+
+.kenvo-cb__type:hover,
+.kenvo-cb__type:focus-visible {
+	background: var(--kenvo-cb-accent-soft);
+}
+
+.kenvo-cb__type-name {
+	font-weight: 600;
+}
+
+.kenvo-cb__type-duration {
+	color: var(--kenvo-cb-muted);
+}
+
+.kenvo-cb__type-description {
+	grid-column: 1 / -1;
+	font-size: 0.9em;
+	white-space: pre-line;
+}
+
+.kenvo-cb__join {
+	color: var(--kenvo-cb-accent);
+	font-weight: 600;
 }
 
 .kenvo-cb__hp {

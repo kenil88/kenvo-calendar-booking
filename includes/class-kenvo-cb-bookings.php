@@ -15,6 +15,13 @@ defined( 'ABSPATH' ) || exit;
  */
 class Kenvo_CB_Bookings {
 
+	const STATUSES = array( 'confirmed', 'pending_payment', 'cancelled' );
+
+	/**
+	 * Seconds an unpaid booking holds its time.
+	 */
+	const PENDING_LIFETIME = 1800;
+
 	/**
 	 * Table name.
 	 *
@@ -28,26 +35,33 @@ class Kenvo_CB_Bookings {
 	/**
 	 * Insert a booking.
 	 *
-	 * @param array $data Columns.
+	 * @param array $data Columns. "meta" is an array of extra form field values.
 	 * @return int|WP_Error Booking ID.
 	 */
 	public static function create( array $data ) {
 		global $wpdb;
 
+		$status = isset( $data['status'] ) ? $data['status'] : 'confirmed';
+		if ( ! in_array( $status, self::STATUSES, true ) ) {
+			return new WP_Error( 'kenvo_cb_bad_status', __( 'Unknown booking status.', 'kenvo-calendar-booking' ) );
+		}
+
 		$row = array(
-			'name'       => $data['name'],
-			'email'      => $data['email'],
-			'phone'      => isset( $data['phone'] ) ? $data['phone'] : '',
-			'notes'      => isset( $data['notes'] ) ? $data['notes'] : '',
-			'start_utc'  => gmdate( 'Y-m-d H:i:s', $data['start_ts'] ),
-			'end_utc'    => gmdate( 'Y-m-d H:i:s', $data['end_ts'] ),
-			'timezone'   => isset( $data['timezone'] ) ? $data['timezone'] : '',
-			'status'     => 'confirmed',
-			'token'      => wp_generate_password( 32, false ),
-			'created_at' => current_time( 'mysql', true ),
+			'name'            => $data['name'],
+			'email'           => $data['email'],
+			'phone'           => isset( $data['phone'] ) ? $data['phone'] : '',
+			'notes'           => isset( $data['notes'] ) ? $data['notes'] : '',
+			'start_utc'       => gmdate( 'Y-m-d H:i:s', $data['start_ts'] ),
+			'end_utc'         => gmdate( 'Y-m-d H:i:s', $data['end_ts'] ),
+			'timezone'        => isset( $data['timezone'] ) ? $data['timezone'] : '',
+			'status'          => $status,
+			'token'           => wp_generate_password( 32, false ),
+			'created_at'      => current_time( 'mysql', true ),
+			'meeting_type_id' => ! empty( $data['meeting_type_id'] ) ? (int) $data['meeting_type_id'] : Kenvo_CB_Meeting_Types::default_id(),
+			'booking_meta'    => ! empty( $data['meta'] ) ? wp_json_encode( $data['meta'] ) : null,
 		);
 
-		$ok = $wpdb->insert( self::table(), $row, array( '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s' ) );
+		$ok = $wpdb->insert( self::table(), $row, array( '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%d', '%s' ) );
 		if ( ! $ok ) {
 			return new WP_Error( 'kenvo_cb_db', __( 'Could not save the booking.', 'kenvo-calendar-booking' ) );
 		}
@@ -88,20 +102,24 @@ class Kenvo_CB_Bookings {
 	}
 
 	/**
-	 * Confirmed bookings overlapping a window, as [start_ts, end_ts] pairs.
+	 * Bookings of any meeting type that hold time in a window, as [start_ts, end_ts] pairs.
+	 * Confirmed bookings always count; pending ones count until they expire.
 	 *
-	 * @param int $start_ts Window start (UTC timestamp).
-	 * @param int $end_ts   Window end (UTC timestamp).
+	 * @param int $start_ts   Window start (UTC timestamp).
+	 * @param int $end_ts     Window end (UTC timestamp).
+	 * @param int $exclude_id Booking to ignore.
 	 * @return array
 	 */
-	public static function get_booked_ranges( $start_ts, $end_ts ) {
+	public static function get_booked_ranges( $start_ts, $end_ts, $exclude_id = 0 ) {
 		global $wpdb;
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
-				"SELECT start_utc, end_utc FROM %i WHERE status = 'confirmed' AND start_utc < %s AND end_utc > %s",
+				"SELECT start_utc, end_utc FROM %i WHERE ( status = 'confirmed' OR ( status = 'pending_payment' AND created_at >= %s ) ) AND start_utc < %s AND end_utc > %s AND id <> %d",
 				self::table(),
+				self::pending_cutoff(),
 				gmdate( 'Y-m-d H:i:s', $end_ts ),
-				gmdate( 'Y-m-d H:i:s', $start_ts )
+				gmdate( 'Y-m-d H:i:s', $start_ts ),
+				$exclude_id
 			)
 		);
 
@@ -204,25 +222,202 @@ class Kenvo_CB_Bookings {
 		if ( ! $booking || 'cancelled' === $booking->status ) {
 			return false;
 		}
+		return true === self::set_status( $id, 'cancelled', $by );
+	}
 
-		self::update( $id, array( 'status' => 'cancelled' ) );
+	/**
+	 * Change a booking's status and do everything that goes with it.
+	 *
+	 * - To "confirmed": checks the time is still free, then creates the Google event and
+	 *   sends the confirmation emails.
+	 * - To "cancelled": removes the Google event and, unless $by is "system", emails
+	 *   the visitor.
+	 *
+	 * Setting the current status again does nothing and returns true, so payment
+	 * webhooks can safely be delivered more than once.
+	 *
+	 * @since 1.1.0
+	 *
+	 * @param int    $id     Booking ID.
+	 * @param string $status New status: confirmed, pending_payment or cancelled.
+	 * @param string $by     Who made the change: 'admin', 'customer' or 'system' (no cancellation emails).
+	 * @return true|WP_Error
+	 */
+	public static function set_status( $id, $status, $by = 'admin' ) {
+		global $wpdb;
 
-		if ( $booking->google_event_id && Kenvo_CB_Google_Calendar::is_connected() ) {
-			Kenvo_CB_Google_Calendar::delete_event( $booking->google_event_id );
+		$id = (int) $id;
+		if ( ! in_array( $status, self::STATUSES, true ) ) {
+			return new WP_Error( 'kenvo_cb_bad_status', __( 'Unknown booking status.', 'kenvo-calendar-booking' ) );
 		}
-		Kenvo_CB_Google_Calendar::flush_busy_cache();
+		$booking = self::get( $id );
+		if ( ! $booking ) {
+			return new WP_Error( 'kenvo_cb_not_found', __( 'Booking not found.', 'kenvo-calendar-booking' ) );
+		}
+		$old = $booking->status;
+		if ( $old === $status ) {
+			return true;
+		}
 
-		$booking->status = 'cancelled';
-		Kenvo_CB_Emails::booking_cancelled( $booking, $by );
+		// An expired or cancelled booking no longer holds its time, so someone else may have it now.
+		if ( 'cancelled' !== $status && self::has_conflict( strtotime( $booking->start_utc . ' UTC' ), strtotime( $booking->end_utc . ' UTC' ), $id ) ) {
+			return new WP_Error( 'kenvo_cb_unavailable', __( 'That time has been booked by someone else.', 'kenvo-calendar-booking' ) );
+		}
+
+		// Match on the old status too, so simultaneous requests cannot both run the side effects.
+		$changed = $wpdb->update(
+			self::table(),
+			array( 'status' => $status ),
+			array(
+				'id'     => $id,
+				'status' => $old,
+			)
+		);
+		if ( ! $changed ) {
+			$latest = self::get( $id );
+			return $latest && $latest->status === $status
+				? true
+				: new WP_Error( 'kenvo_cb_db', __( 'Could not update the booking.', 'kenvo-calendar-booking' ) );
+		}
+		$booking->status = $status;
+
+		if ( 'confirmed' === $status ) {
+			self::complete( $booking );
+		} elseif ( 'cancelled' === $status ) {
+			if ( $booking->google_event_id && Kenvo_CB_Google_Calendar::is_connected() ) {
+				Kenvo_CB_Google_Calendar::delete_event( $booking->google_event_id );
+			}
+			Kenvo_CB_Google_Calendar::flush_busy_cache();
+
+			if ( 'system' !== $by ) {
+				Kenvo_CB_Emails::booking_cancelled( $booking, $by );
+			}
+
+			/**
+			 * Fires after a booking is cancelled.
+			 *
+			 * @since 1.0.0
+			 * @since 1.1.0 $by can be 'system', for example when an unpaid booking expires.
+			 *
+			 * @param object $booking Booking row.
+			 * @param string $by      'customer', 'admin' or 'system'.
+			 */
+			do_action( 'kenvo_cb_booking_cancelled', $booking, $by );
+		}
 
 		/**
-		 * Fires after a booking is cancelled.
+		 * Fires after the status of an existing booking changes.
 		 *
-		 * @param object $booking Booking row.
-		 * @param string $by      'customer' or 'admin'.
+		 * It does not fire when a booking is first created; see kenvo_cb_booking_created.
+		 *
+		 * @since 1.1.0
+		 *
+		 * @param object $booking Booking row with the new status.
+		 * @param string $old     Previous status.
+		 * @param string $status  New status.
 		 */
-		do_action( 'kenvo_cb_booking_cancelled', $booking, $by );
+		do_action( 'kenvo_cb_booking_status_changed', $booking, $old, $status );
 
 		return true;
+	}
+
+	/**
+	 * Finish a confirmed booking: create the Google event and send the emails.
+	 *
+	 * @param object $booking Booking row; google_event_id and meeting_url are updated on it.
+	 */
+	public static function complete( $booking ) {
+		if ( Kenvo_CB_Google_Calendar::is_connected() ) {
+			$event = Kenvo_CB_Google_Calendar::create_booking_event( $booking );
+			if ( ! is_wp_error( $event ) ) {
+				$columns = array( 'google_event_id' => $event['id'] );
+				if ( '' !== $event['meeting_url'] ) {
+					$columns['meeting_url'] = $event['meeting_url'];
+				}
+				self::update( $booking->id, $columns );
+				foreach ( $columns as $column => $value ) {
+					$booking->$column = $value;
+				}
+			}
+		}
+		Kenvo_CB_Emails::booking_confirmed( $booking );
+	}
+
+	/**
+	 * Cron: cancel bookings whose payment was not completed in time.
+	 */
+	public static function expire_pending() {
+		global $wpdb;
+		$ids = $wpdb->get_col(
+			$wpdb->prepare(
+				"SELECT id FROM %i WHERE status = 'pending_payment' AND created_at < %s ORDER BY id ASC LIMIT 200",
+				self::table(),
+				self::pending_cutoff()
+			)
+		);
+		foreach ( (array) $ids as $id ) {
+			self::set_status( (int) $id, 'cancelled', 'system' );
+		}
+	}
+
+	/**
+	 * Is the time taken by another booking?
+	 *
+	 * @param int $start_ts   Start (UTC timestamp).
+	 * @param int $end_ts     End (UTC timestamp).
+	 * @param int $exclude_id Booking to ignore.
+	 * @return bool
+	 */
+	public static function has_conflict( $start_ts, $end_ts, $exclude_id = 0 ) {
+		return (bool) self::get_booked_ranges( $start_ts, $end_ts, $exclude_id );
+	}
+
+	/**
+	 * Does a meeting type have upcoming bookings (confirmed or awaiting payment)?
+	 *
+	 * @param int $meeting_type_id Meeting type ID.
+	 * @return bool
+	 */
+	public static function has_future_for_type( $meeting_type_id ) {
+		global $wpdb;
+		return (bool) $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT id FROM %i WHERE meeting_type_id = %d AND end_utc >= %s AND ( status = 'confirmed' OR ( status = 'pending_payment' AND created_at >= %s ) ) LIMIT 1",
+				self::table(),
+				$meeting_type_id,
+				current_time( 'mysql', true ),
+				self::pending_cutoff()
+			)
+		);
+	}
+
+	/**
+	 * Link bookings made before meeting types existed to a type.
+	 *
+	 * @param int $meeting_type_id Meeting type ID.
+	 */
+	public static function backfill_meeting_type( $meeting_type_id ) {
+		global $wpdb;
+		$wpdb->query( $wpdb->prepare( 'UPDATE %i SET meeting_type_id = %d WHERE meeting_type_id = 0', self::table(), $meeting_type_id ) );
+	}
+
+	/**
+	 * Extra form field values saved with a booking.
+	 *
+	 * @param object $booking Booking row.
+	 * @return array Field name => value.
+	 */
+	public static function get_meta( $booking ) {
+		$meta = empty( $booking->booking_meta ) ? array() : json_decode( $booking->booking_meta, true );
+		return is_array( $meta ) ? $meta : array();
+	}
+
+	/**
+	 * Pending bookings created before this moment have expired.
+	 *
+	 * @return string UTC MySQL datetime.
+	 */
+	private static function pending_cutoff() {
+		return gmdate( 'Y-m-d H:i:s', time() - self::PENDING_LIFETIME );
 	}
 }

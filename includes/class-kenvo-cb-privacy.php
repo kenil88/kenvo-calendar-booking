@@ -28,7 +28,7 @@ class Kenvo_CB_Privacy {
 		if ( ! function_exists( 'wp_add_privacy_policy_content' ) ) {
 			return;
 		}
-		$content = '<p>' . esc_html__( 'When you book an appointment we store your name, email address, optional phone number, notes, the time you booked and your timezone. We use this to manage the appointment and email you about it.', 'kenvo-calendar-booking' ) . '</p>'
+		$content = '<p>' . esc_html__( 'When you book an appointment we store your name, email address, optional phone number, notes, answers to any extra form questions, the time you booked and your timezone. We use this to manage the appointment and email you about it.', 'kenvo-calendar-booking' ) . '</p>'
 			. '<p>' . esc_html__( 'If this site is connected to Google Calendar, your booking details are sent to Google to create a calendar event, and Google may email you an invitation. See Google\'s privacy policy: https://policies.google.com/privacy', 'kenvo-calendar-booking' ) . '</p>';
 
 		wp_add_privacy_policy_content( 'Kenvo Calendar Booking', wp_kses_post( $content ) );
@@ -71,35 +71,51 @@ class Kenvo_CB_Privacy {
 	public static function export( $email ) {
 		$data = array();
 		foreach ( Kenvo_CB_Bookings::get_by_email( $email ) as $booking ) {
+			$extra = array();
+			if ( $booking->meeting_url ) {
+				$extra[] = array(
+					'name'  => __( 'Meeting link', 'kenvo-calendar-booking' ),
+					'value' => $booking->meeting_url,
+				);
+			}
+			foreach ( Kenvo_CB_Form_Fields::describe( $booking ) as $field ) {
+				$extra[] = array(
+					'name'  => $field['label'],
+					'value' => $field['value'],
+				);
+			}
 			$data[] = array(
 				'group_id'    => 'kenvo-cb-bookings',
 				'group_label' => __( 'Bookings', 'kenvo-calendar-booking' ),
 				'item_id'     => 'kenvo-cb-booking-' . $booking->id,
-				'data'        => array(
+				'data'        => array_merge(
 					array(
-						'name'  => __( 'Name', 'kenvo-calendar-booking' ),
-						'value' => $booking->name,
+						array(
+							'name'  => __( 'Name', 'kenvo-calendar-booking' ),
+							'value' => $booking->name,
+						),
+						array(
+							'name'  => __( 'Email', 'kenvo-calendar-booking' ),
+							'value' => $booking->email,
+						),
+						array(
+							'name'  => __( 'Phone', 'kenvo-calendar-booking' ),
+							'value' => $booking->phone,
+						),
+						array(
+							'name'  => __( 'Notes', 'kenvo-calendar-booking' ),
+							'value' => $booking->notes,
+						),
+						array(
+							'name'  => __( 'Time', 'kenvo-calendar-booking' ),
+							'value' => Kenvo_CB_Emails::when( $booking, $booking->timezone ),
+						),
+						array(
+							'name'  => __( 'Status', 'kenvo-calendar-booking' ),
+							'value' => $booking->status,
+						),
 					),
-					array(
-						'name'  => __( 'Email', 'kenvo-calendar-booking' ),
-						'value' => $booking->email,
-					),
-					array(
-						'name'  => __( 'Phone', 'kenvo-calendar-booking' ),
-						'value' => $booking->phone,
-					),
-					array(
-						'name'  => __( 'Notes', 'kenvo-calendar-booking' ),
-						'value' => $booking->notes,
-					),
-					array(
-						'name'  => __( 'Time', 'kenvo-calendar-booking' ),
-						'value' => Kenvo_CB_Emails::when( $booking, $booking->timezone ),
-					),
-					array(
-						'name'  => __( 'Status', 'kenvo-calendar-booking' ),
-						'value' => $booking->status,
-					),
+					$extra
 				),
 			);
 		}

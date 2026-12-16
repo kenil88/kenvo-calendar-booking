@@ -16,17 +16,18 @@ class Kenvo_CB_Availability {
 	/**
 	 * Dates in a month (Y-m) that have at least one open slot.
 	 *
-	 * @param string $month Y-m.
+	 * @param string $month           Y-m.
+	 * @param int    $meeting_type_id Optional. Meeting type ID; the default type when 0.
 	 * @return string[] Y-m-d dates.
 	 */
-	public static function get_available_dates( $month ) {
+	public static function get_available_dates( $month, $meeting_type_id = 0 ) {
 		$tz    = wp_timezone();
 		$first = DateTimeImmutable::createFromFormat( '!Y-m', $month, $tz );
 		if ( ! $first || $first->format( 'Y-m' ) !== $month ) {
 			return array();
 		}
 
-		list( $min, $max ) = self::bookable_range();
+		list( $min, $max ) = self::bookable_range( $meeting_type_id );
 		$start             = max( $first, $min );
 		$end               = min( $first->modify( 'last day of this month' ), $max );
 		if ( $start > $end ) {
@@ -37,7 +38,7 @@ class Kenvo_CB_Availability {
 		$busy  = self::get_busy_ranges( $start->getTimestamp(), $end->modify( '+1 day' )->getTimestamp() );
 		$dates = array();
 		for ( $day = $start; $day <= $end; $day = $day->modify( '+1 day' ) ) {
-			if ( self::get_slots( $day->format( 'Y-m-d' ), $busy ) ) {
+			if ( self::get_slots( $day->format( 'Y-m-d' ), $busy, $meeting_type_id ) ) {
 				$dates[] = $day->format( 'Y-m-d' );
 			}
 		}
@@ -47,24 +48,33 @@ class Kenvo_CB_Availability {
 	/**
 	 * Open slots for one date.
 	 *
-	 * @param string     $date Y-m-d in the site timezone.
-	 * @param array|null $busy Pre-fetched external busy ranges.
+	 * The meeting type sets the length, buffer, notice, window and hours, but bookings
+	 * of every type block the time.
+	 *
+	 * @param string     $date            Y-m-d in the site timezone.
+	 * @param array|null $busy            Pre-fetched external busy ranges.
+	 * @param int        $meeting_type_id Optional. Meeting type ID; the default type when 0.
 	 * @return array[] Each: [ 'start' => int, 'end' => int ] UTC timestamps.
 	 */
-	public static function get_slots( $date, $busy = null ) {
+	public static function get_slots( $date, $busy = null, $meeting_type_id = 0 ) {
 		$tz  = wp_timezone();
 		$day = DateTimeImmutable::createFromFormat( '!Y-m-d', $date, $tz );
 		if ( ! $day || $day->format( 'Y-m-d' ) !== $date ) {
 			return array();
 		}
 
-		list( $min, $max ) = self::bookable_range();
+		$type = Kenvo_CB_Meeting_Types::resolve( $meeting_type_id );
+		if ( ! $type ) {
+			return array();
+		}
+
+		list( $min, $max ) = self::bookable_range( $meeting_type_id );
 		if ( $day < $min || $day > $max || Kenvo_CB_Days_Off::is_day_off( $date ) ) {
 			return array();
 		}
 
-		$settings = Kenvo_CB_Settings::all();
-		$hours    = $settings['weekly_hours'][ (int) $day->format( 'w' ) ];
+		$weekly = is_array( $type->weekly_hours ) ? $type->weekly_hours : Kenvo_CB_Settings::get( 'weekly_hours' );
+		$hours  = $weekly[ (int) $day->format( 'w' ) ];
 		if ( empty( $hours['enabled'] ) ) {
 			return array();
 		}
@@ -77,10 +87,10 @@ class Kenvo_CB_Availability {
 
 		$open_ts  = $open->getTimestamp();
 		$close_ts = $close->getTimestamp();
-		$duration = (int) $settings['slot_duration'] * MINUTE_IN_SECONDS;
-		$buffer   = (int) $settings['buffer'] * MINUTE_IN_SECONDS;
+		$duration = max( 1, (int) $type->duration ) * MINUTE_IN_SECONDS;
+		$buffer   = (int) $type->buffer * MINUTE_IN_SECONDS;
 		$step     = $duration + $buffer;
-		$earliest = time() + (int) $settings['min_notice'] * HOUR_IN_SECONDS;
+		$earliest = time() + (int) $type->min_notice * HOUR_IN_SECONDS;
 
 		if ( null === $busy ) {
 			$busy = self::get_busy_ranges( $open_ts, $close_ts );
@@ -107,20 +117,25 @@ class Kenvo_CB_Availability {
 		/**
 		 * Filter the open slots for a date.
 		 *
-		 * @param array  $slots Slots.
-		 * @param string $date  Y-m-d.
+		 * @since 1.0.0
+		 * @since 1.1.0 Added the $meeting_type parameter.
+		 *
+		 * @param array  $slots        Slots, each { start, end } as UTC timestamps.
+		 * @param string $date         Y-m-d in the site timezone.
+		 * @param object $meeting_type Meeting type; see Kenvo_CB_Meeting_Types.
 		 */
-		return apply_filters( 'kenvo_cb_slots', $slots, $date );
+		return apply_filters( 'kenvo_cb_slots', $slots, $date, $type );
 	}
 
 	/**
 	 * Find the open slot starting at a timestamp.
 	 *
-	 * @param int $start_ts UTC timestamp.
+	 * @param int $start_ts        UTC timestamp.
+	 * @param int $meeting_type_id Optional. Meeting type ID; the default type when 0.
 	 * @return array|null
 	 */
-	public static function find_slot( $start_ts ) {
-		foreach ( self::get_slots( wp_date( 'Y-m-d', $start_ts ) ) as $slot ) {
+	public static function find_slot( $start_ts, $meeting_type_id = 0 ) {
+		foreach ( self::get_slots( wp_date( 'Y-m-d', $start_ts ), null, $meeting_type_id ) as $slot ) {
 			if ( (int) $slot['start'] === (int) $start_ts ) {
 				return $slot;
 			}
@@ -131,11 +146,13 @@ class Kenvo_CB_Availability {
 	/**
 	 * First and last bookable day (midnight, site timezone).
 	 *
+	 * @param int $meeting_type_id Optional. Meeting type ID; the default type when 0.
 	 * @return DateTimeImmutable[]
 	 */
-	public static function bookable_range() {
+	public static function bookable_range( $meeting_type_id = 0 ) {
 		$today = new DateTimeImmutable( 'today', wp_timezone() );
-		return array( $today, $today->modify( '+' . (int) Kenvo_CB_Settings::get( 'max_days' ) . ' days' ) );
+		$type  = Kenvo_CB_Meeting_Types::resolve( $meeting_type_id );
+		return array( $today, $today->modify( '+' . ( $type ? (int) $type->max_days : 0 ) . ' days' ) );
 	}
 
 	/**
