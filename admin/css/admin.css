@@ -1,0 +1,51 @@
+.kenvo-cb-wrap .kenvo-cb-card {
+	background: #fff;
+	border: 1px solid #dcdcde;
+	border-radius: 4px;
+	padding: 12px 16px;
+	max-width: 640px;
+	margin: 16px 0;
+}
+
+.kenvo-cb-hours {
+	max-width: 520px;
+}
+
+.kenvo-cb-hours th {
+	width: 160px;
+}
+
+.kenvo-cb-hours tr.is-off input[type="time"] {
+	opacity: 0.45;
+}
+
+.kenvo-cb-dot {
+	display: inline-block;
+	width: 10px;
+	height: 10px;
+	border-radius: 50%;
+	background: #c3c4c7;
+	margin-right: 8px;
+	vertical-align: middle;
+}
+
+.kenvo-cb-dot.is-on {
+	background: #00a32a;
+}
+
+.kenvo-cb-status {
+	display: inline-block;
+	padding: 2px 8px;
+	border-radius: 10px;
+	font-size: 12px;
+}
+
+.kenvo-cb-status.is-confirmed {
+	background: #edfaef;
+	color: #00650f;
+}
+
+.kenvo-cb-status.is-cancelled {
+	background: #fcf0f1;
+	color: #8a2424;
+}
