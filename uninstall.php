@@ -7,8 +7,9 @@
 
 defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
 
-// The scheduled event is not user data, so it always goes.
+// The scheduled event and the booking lock are not user data, so they always go.
 wp_clear_scheduled_hook( 'kenvo_cb_cleanup_pending' );
+delete_option( 'kenvo_cb_booking_lock' );
 
 $kenvo_cb_settings = get_option( 'kenvo_cb_settings', array() );
 

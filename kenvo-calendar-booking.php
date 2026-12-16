@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Kenvo Calendar Booking
  * Description:       Simple appointment booking with weekly availability, days off and optional Google Calendar sync. Add it with a block or the [kenvo_booking] shortcode.
- * Version:           1.1.0
+ * Version:           1.1.1
  * Requires at least: 6.5
  * Requires PHP:      7.4
  * Author:            Kenil Shah
@@ -15,7 +15,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'KENVO_CB_VERSION', '1.1.0' );
+define( 'KENVO_CB_VERSION', '1.1.1' );
 define( 'KENVO_CB_DB_VERSION', '2' );
 define( 'KENVO_CB_FILE', __FILE__ );
 define( 'KENVO_CB_PATH', plugin_dir_path( __FILE__ ) );

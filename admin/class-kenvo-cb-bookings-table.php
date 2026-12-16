@@ -17,6 +17,13 @@ if ( ! class_exists( 'WP_List_Table' ) ) {
 class Kenvo_CB_Bookings_Table extends WP_List_Table {
 
 	/**
+	 * Arguments of the last query; see Kenvo_CB_Bookings::query().
+	 *
+	 * @var array
+	 */
+	private $query_args = array();
+
+	/**
 	 * Constructor.
 	 */
 	public function __construct() {
@@ -71,14 +78,16 @@ class Kenvo_CB_Bookings_Table extends WP_List_Table {
 		);
 		$current = $this->current_view();
 		$views   = array();
+
+		// Start from the current URL, so that filters added by other plugins stay on.
+		$base = remove_query_arg(
+			array_merge(
+				wp_removable_query_args(),
+				array( 'view', 's', 'paged', 'filter_action', 'kenvo_cb_notice', '_wpnonce', '_wp_http_referer' )
+			)
+		);
 		foreach ( $labels as $key => $label ) {
-			$url           = add_query_arg(
-				array(
-					'page' => 'kenvo-cb-bookings',
-					'view' => $key,
-				),
-				admin_url( 'admin.php' )
-			);
+			$url           = add_query_arg( 'view', $key, $base );
 			$views[ $key ] = sprintf(
 				'<a href="%1$s"%2$s>%3$s</a>',
 				esc_url( $url ),
@@ -93,27 +102,84 @@ class Kenvo_CB_Bookings_Table extends WP_List_Table {
 	 * Load items.
 	 */
 	public function prepare_items() {
-		$per_page = 20;
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only search.
 		$search = isset( $_GET['s'] ) ? sanitize_text_field( wp_unslash( $_GET['s'] ) ) : '';
 
-		$result = Kenvo_CB_Bookings::query(
-			array(
-				'view'     => $this->current_view(),
-				'paged'    => $this->get_pagenum(),
-				'per_page' => $per_page,
-				'search'   => $search,
-			)
+		$args = array(
+			'view'            => $this->current_view(),
+			'paged'           => $this->get_pagenum(),
+			'per_page'        => 20,
+			'search'          => $search,
+			'meeting_type_id' => 0,
 		);
+
+		/**
+		 * Filter the query arguments of the bookings list.
+		 *
+		 * The meeting type also applies to the counts above the list.
+		 *
+		 * @since 1.1.1
+		 *
+		 * @param array $args {
+		 *     Query arguments.
+		 *
+		 *     @type string $view            upcoming, past, cancelled or all.
+		 *     @type int    $paged           Page number.
+		 *     @type int    $per_page        Bookings per page.
+		 *     @type string $search          Search term for the visitor's name or email address.
+		 *     @type int    $meeting_type_id Only list this meeting type; 0 for all types.
+		 * }
+		 */
+		$args             = wp_parse_args( (array) apply_filters( 'kenvo_cb_bookings_query_args', $args ), $args );
+		$args['per_page'] = max( 1, (int) $args['per_page'] );
+
+		$result = Kenvo_CB_Bookings::query( $args );
+
+		// A filter or search submitted from a later page can have fewer pages: show the last one.
+		$last = (int) ceil( $result['total'] / $args['per_page'] );
+		if ( $last && (int) $args['paged'] > $last ) {
+			$args['paged'] = $last;
+			$result        = Kenvo_CB_Bookings::query( $args );
+		}
+		$this->query_args = $args;
 
 		$this->_column_headers = array( $this->get_columns(), array(), array(), 'when' );
 		$this->items           = $result['items'];
 		$this->set_pagination_args(
 			array(
 				'total_items' => $result['total'],
-				'per_page'    => $per_page,
+				'per_page'    => $args['per_page'],
 			)
 		);
+	}
+
+	/**
+	 * Arguments the list was loaded with. Empty before prepare_items().
+	 *
+	 * @return array
+	 */
+	public function query_args() {
+		return $this->query_args;
+	}
+
+	/**
+	 * Filter controls above and below the list, inside the search form.
+	 *
+	 * @param string $which 'top' or 'bottom'.
+	 */
+	protected function extra_tablenav( $which ) {
+		/**
+		 * Fires where filter controls can be added to the bookings list.
+		 *
+		 * The controls are part of the form that is sent when searching. Use the
+		 * kenvo_cb_bookings_query_args filter to apply the chosen values. Print named
+		 * fields for 'top' only, as both positions are in the same form.
+		 *
+		 * @since 1.1.1
+		 *
+		 * @param string $which Position: 'top' or 'bottom'.
+		 */
+		do_action( 'kenvo_cb_bookings_table_filters', $which );
 	}
 
 	/**
@@ -123,6 +189,10 @@ class Kenvo_CB_Bookings_Table extends WP_List_Table {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only search.
 		if ( ! empty( $_GET['s'] ) ) {
 			esc_html_e( 'No bookings match your search.', 'kenvo-calendar-booking' );
+			return;
+		}
+		if ( ! empty( $this->query_args['meeting_type_id'] ) ) {
+			esc_html_e( 'No bookings for this meeting type.', 'kenvo-calendar-booking' );
 			return;
 		}
 

@@ -4,7 +4,7 @@ Tags: booking, appointment, calendar, google calendar, scheduling
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.1.0
+Stable tag: 1.1.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -39,6 +39,7 @@ Actions:
 * `kenvo_cb_booking_cancelled` ( `$booking`, `$by` ) – a booking was cancelled by `customer`, `admin` or `system`.
 * `kenvo_cb_booking_status_changed` ( `$booking`, `$old`, `$new` ) – the status of an existing booking changed.
 * `kenvo_cb_admin_menu` ( `$parent_slug` ) – the admin menu is registered; add submenus here.
+* `kenvo_cb_bookings_table_filters` ( `$which` ) – add filter controls to the bookings list. `$which` is `top` or `bottom`.
 * `kenvo_cb_rest_init` ( `$namespace` ) – the REST routes are registered; add routes here.
 
 Filters:
@@ -51,6 +52,8 @@ Filters:
 * `kenvo_cb_google_event` ( `$event`, `$booking` ) – the Google Calendar event before it is created.
 * `kenvo_cb_email` ( `$email` ) – an email before it is sent.
 * `kenvo_cb_attach_ics` ( `$attach`, `$booking` ) – whether to attach the calendar file to the visitor's confirmation email.
+* `kenvo_cb_bookings_query_args` ( `$args` ) – the query arguments of the bookings list, including `meeting_type_id`.
+* `kenvo_cb_admin_header_links` ( `$links` ) – the links in the admin header bar, as page slug => `label` and `url`.
 * `kenvo_cb_rate_limit` ( `$limit` ) – the maximum booking attempts per IP address per 10 minutes.
 
 Each hook is documented in full where it is called in the source code.
@@ -122,6 +125,9 @@ Google APIs Terms of Service: https://developers.google.com/terms
 
 = 1.1.1 =
 * Fixed: the live preview on the Settings page now shows weekday names and real dates under the right weekdays.
+* Fixed: two visitors who submitted the same time at the same moment could both get it. Only the first booking is now saved, and the other visitor is asked to pick another time.
+* Fixed: searching from a later page of the bookings list could show an empty list.
+* New: hooks for developers to add filters to the bookings list and links to the admin header, listed under "Developer hooks".
 
 = 1.1.0 =
 * Redesigned booking widget and admin screens.

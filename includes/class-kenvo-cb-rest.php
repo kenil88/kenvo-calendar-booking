@@ -300,13 +300,13 @@ class Kenvo_CB_Rest {
 			$response['redirect_url'] = esc_url_raw( (string) $response['redirect_url'], array( 'http', 'https' ) );
 		}
 
-		// The filter may have taken a while (for example, a call to a payment provider), so check again.
-		if ( 'cancelled' !== $data['status'] && Kenvo_CB_Bookings::has_conflict( $data['start_ts'], $data['end_ts'] ) ) {
-			return self::slot_taken();
-		}
-
-		$id = Kenvo_CB_Bookings::create( $data );
+		// Someone else may have booked the time since it was checked above.
+		$id = Kenvo_CB_Bookings::create_if_free( $data );
 		if ( is_wp_error( $id ) ) {
+			if ( in_array( $id->get_error_code(), array( 'kenvo_cb_unavailable', 'kenvo_cb_busy' ), true ) ) {
+				// The booking widget offers other times when it gets this error code.
+				return new WP_Error( 'kenvo_cb_unavailable', __( 'That time was just taken, please pick another.', 'kenvo-calendar-booking' ), array( 'status' => 409 ) );
+			}
 			$id->add_data( array( 'status' => 500 ) );
 			return $id;
 		}

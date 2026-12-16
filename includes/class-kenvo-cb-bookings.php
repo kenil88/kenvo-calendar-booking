@@ -69,6 +69,26 @@ class Kenvo_CB_Bookings {
 	}
 
 	/**
+	 * Insert a booking if its time is still free. Nobody else can take the time in between.
+	 *
+	 * @since 1.1.1
+	 *
+	 * @param array $data Columns; see create().
+	 * @return int|WP_Error Booking ID, or a kenvo_cb_unavailable or kenvo_cb_busy error.
+	 */
+	public static function create_if_free( array $data ) {
+		return Kenvo_CB_Lock::run(
+			static function () use ( $data ) {
+				$holds_time = ! isset( $data['status'] ) || 'cancelled' !== $data['status'];
+				if ( $holds_time && self::has_conflict( $data['start_ts'], $data['end_ts'] ) ) {
+					return self::time_taken();
+				}
+				return self::create( $data );
+			}
+		);
+	}
+
+	/**
 	 * Get one booking.
 	 *
 	 * @param int $id Booking ID.
@@ -133,7 +153,9 @@ class Kenvo_CB_Bookings {
 	/**
 	 * Paged list for the admin table.
 	 *
-	 * @param array $args view (all|upcoming|past|cancelled), paged, per_page, search.
+	 * @since 1.1.1 Added meeting_type_id.
+	 *
+	 * @param array $args view (all|upcoming|past|cancelled), paged, per_page, search, meeting_type_id (0 for all).
 	 * @return array { items: object[], total: int }
 	 */
 	public static function query( array $args ) {
@@ -142,10 +164,11 @@ class Kenvo_CB_Bookings {
 		$args = wp_parse_args(
 			$args,
 			array(
-				'view'     => 'upcoming',
-				'paged'    => 1,
-				'per_page' => 20,
-				'search'   => '',
+				'view'            => 'upcoming',
+				'paged'           => 1,
+				'per_page'        => 20,
+				'search'          => '',
+				'meeting_type_id' => 0,
 			)
 		);
 
@@ -170,6 +193,11 @@ class Kenvo_CB_Bookings {
 				break;
 			default:
 				$order = 'DESC';
+		}
+
+		if ( (int) $args['meeting_type_id'] ) {
+			$where[]  = 'meeting_type_id = %d';
+			$params[] = (int) $args['meeting_type_id'];
 		}
 
 		if ( '' !== $args['search'] ) {
@@ -202,12 +230,16 @@ class Kenvo_CB_Bookings {
 	/**
 	 * Counts for the cards above the bookings list. Days start at midnight in the site timezone.
 	 *
+	 * @since 1.1.1 Added the $args parameter.
+	 *
+	 * @param array $args Optional. meeting_type_id: only count this type. Other keys are ignored.
 	 * @return int[] { today, upcoming, week, cancelled }. Cancelled counts bookings dated this
 	 *               month, because the date of the cancellation is not stored.
 	 */
-	public static function summary() {
+	public static function summary( array $args = array() ) {
 		global $wpdb;
 
+		$type   = isset( $args['meeting_type_id'] ) ? (int) $args['meeting_type_id'] : 0;
 		$today  = new DateTimeImmutable( 'today', wp_timezone() );
 		$offset = ( (int) $today->format( 'w' ) - (int) get_option( 'start_of_week', 1 ) + 7 ) % 7;
 		$week   = $today->modify( "-{$offset} days" );
@@ -223,7 +255,8 @@ class Kenvo_CB_Bookings {
 					SUM( status = 'confirmed' AND start_utc >= %s ) AS upcoming,
 					SUM( status = 'confirmed' AND start_utc >= %s AND start_utc < %s ) AS week,
 					SUM( status = 'cancelled' AND start_utc >= %s AND start_utc < %s ) AS cancelled
-				FROM %i",
+				FROM %i
+				WHERE %d = 0 OR meeting_type_id = %d",
 				$utc( $today ),
 				$utc( $today->modify( '+1 day' ) ),
 				current_time( 'mysql', true ),
@@ -231,7 +264,9 @@ class Kenvo_CB_Bookings {
 				$utc( $week->modify( '+7 days' ) ),
 				$utc( $month ),
 				$utc( $month->modify( '+1 month' ) ),
-				self::table()
+				self::table(),
+				$type,
+				$type
 			),
 			ARRAY_A
 		);
@@ -286,6 +321,7 @@ class Kenvo_CB_Bookings {
 	 * webhooks can safely be delivered more than once.
 	 *
 	 * @since 1.1.0
+	 * @since 1.1.1 Returns a kenvo_cb_busy error, which is worth retrying, if other bookings are being saved.
 	 *
 	 * @param int    $id     Booking ID.
 	 * @param string $status New status: confirmed, pending_payment or cancelled.
@@ -293,8 +329,6 @@ class Kenvo_CB_Bookings {
 	 * @return true|WP_Error
 	 */
 	public static function set_status( $id, $status, $by = 'admin' ) {
-		global $wpdb;
-
 		$id = (int) $id;
 		if ( ! in_array( $status, self::STATUSES, true ) ) {
 			return new WP_Error( 'kenvo_cb_bad_status', __( 'Unknown booking status.', 'kenvo-calendar-booking' ) );
@@ -308,20 +342,22 @@ class Kenvo_CB_Bookings {
 			return true;
 		}
 
-		// An expired or cancelled booking no longer holds its time, so someone else may have it now.
-		if ( 'cancelled' !== $status && self::has_conflict( strtotime( $booking->start_utc . ' UTC' ), strtotime( $booking->end_utc . ' UTC' ), $id ) ) {
-			return new WP_Error( 'kenvo_cb_unavailable', __( 'That time has been booked by someone else.', 'kenvo-calendar-booking' ) );
+		if ( 'cancelled' === $status ) {
+			$changed = self::swap_status( $id, $old, $status );
+		} else {
+			// An expired or cancelled booking no longer holds its time, so someone else may have it now.
+			$changed = Kenvo_CB_Lock::run(
+				static function () use ( $booking, $id, $old, $status ) {
+					if ( self::has_conflict( strtotime( $booking->start_utc . ' UTC' ), strtotime( $booking->end_utc . ' UTC' ), $id ) ) {
+						return self::time_taken();
+					}
+					return self::swap_status( $id, $old, $status );
+				}
+			);
+			if ( is_wp_error( $changed ) ) {
+				return $changed;
+			}
 		}
-
-		// Match on the old status too, so simultaneous requests cannot both run the side effects.
-		$changed = $wpdb->update(
-			self::table(),
-			array( 'status' => $status ),
-			array(
-				'id'     => $id,
-				'status' => $old,
-			)
-		);
 		if ( ! $changed ) {
 			$latest = self::get( $id );
 			return $latest && $latest->status === $status
@@ -368,6 +404,36 @@ class Kenvo_CB_Bookings {
 		do_action( 'kenvo_cb_booking_status_changed', $booking, $old, $status );
 
 		return true;
+	}
+
+	/**
+	 * Write a new status, unless another request has changed it first. Simultaneous
+	 * requests therefore cannot both run the side effects.
+	 *
+	 * @param int    $id     Booking ID.
+	 * @param string $old    Status the booking must still have.
+	 * @param string $status New status.
+	 * @return bool Whether the row was changed.
+	 */
+	private static function swap_status( $id, $old, $status ) {
+		global $wpdb;
+		return (bool) $wpdb->update(
+			self::table(),
+			array( 'status' => $status ),
+			array(
+				'id'     => $id,
+				'status' => $old,
+			)
+		);
+	}
+
+	/**
+	 * Error for a time that another booking holds.
+	 *
+	 * @return WP_Error
+	 */
+	private static function time_taken() {
+		return new WP_Error( 'kenvo_cb_unavailable', __( 'That time has been booked by someone else.', 'kenvo-calendar-booking' ) );
 	}
 
 	/**

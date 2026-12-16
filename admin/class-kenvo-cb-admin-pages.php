@@ -54,10 +54,30 @@ class Kenvo_CB_Admin_Pages {
 			return;
 		}
 		$links = array(
-			'kenvo-cb-bookings' => __( 'Bookings', 'kenvo-calendar-booking' ),
-			'kenvo-cb-days-off' => __( 'Days Off', 'kenvo-calendar-booking' ),
-			'kenvo-cb-settings' => __( 'Settings', 'kenvo-calendar-booking' ),
+			'kenvo-cb-bookings' => array(
+				'label' => __( 'Bookings', 'kenvo-calendar-booking' ),
+				'url'   => admin_url( 'admin.php?page=kenvo-cb-bookings' ),
+			),
+			'kenvo-cb-days-off' => array(
+				'label' => __( 'Days Off', 'kenvo-calendar-booking' ),
+				'url'   => admin_url( 'admin.php?page=kenvo-cb-days-off' ),
+			),
+			'kenvo-cb-settings' => array(
+				'label' => __( 'Settings', 'kenvo-calendar-booking' ),
+				'url'   => admin_url( 'admin.php?page=kenvo-cb-settings' ),
+			),
 		);
+
+		/**
+		 * Filter the links in the header bar of the Kenvo screens.
+		 *
+		 * @since 1.1.1
+		 *
+		 * @param array $links Page slug => { label, url }, both unescaped. The link whose key is the
+		 *                     current page is highlighted. Links without a label or URL are skipped.
+		 */
+		$links = array_filter( (array) apply_filters( 'kenvo_cb_admin_header_links', $links ), array( __CLASS__, 'is_link' ) );
+
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only used to highlight the current link.
 		$current = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : '';
 		?>
@@ -71,8 +91,8 @@ class Kenvo_CB_Admin_Pages {
 				?>
 			</span>
 			<nav class="kenvo-cb-bar__nav" aria-label="<?php esc_attr_e( 'Kenvo Booking', 'kenvo-calendar-booking' ); ?>">
-				<?php foreach ( $links as $page => $label ) : ?>
-					<a href="<?php echo esc_url( admin_url( 'admin.php?page=' . $page ) ); ?>"<?php echo $page === $current ? ' aria-current="page"' : ''; ?>><?php echo esc_html( $label ); ?></a>
+				<?php foreach ( $links as $page => $link ) : ?>
+					<a href="<?php echo esc_url( $link['url'] ); ?>"<?php echo $page === $current ? ' aria-current="page"' : ''; ?>><?php echo esc_html( $link['label'] ); ?></a>
 				<?php endforeach; ?>
 				<a href="<?php echo esc_url( self::DOCS_URL ); ?>" target="_blank" rel="noopener noreferrer">
 					<?php esc_html_e( 'Docs', 'kenvo-calendar-booking' ); ?>
@@ -82,6 +102,19 @@ class Kenvo_CB_Admin_Pages {
 			</nav>
 		</div>
 		<?php
+	}
+
+	/**
+	 * Does a header link have a label and a usable URL?
+	 *
+	 * @param mixed $link Link from the kenvo_cb_admin_header_links filter.
+	 * @return bool
+	 */
+	private static function is_link( $link ) {
+		return is_array( $link )
+			&& isset( $link['label'], $link['url'] )
+			&& is_string( $link['label'] ) && '' !== trim( $link['label'] )
+			&& is_string( $link['url'] ) && '' !== esc_url( $link['url'] );
 	}
 
 	/**
@@ -131,7 +164,7 @@ class Kenvo_CB_Admin_Pages {
 		$table = new Kenvo_CB_Bookings_Table();
 		$table->prepare_items();
 
-		$counts = Kenvo_CB_Bookings::summary();
+		$counts = Kenvo_CB_Bookings::summary( $table->query_args() );
 		$cards  = array(
 			'today'     => array( __( 'Today', 'kenvo-calendar-booking' ), __( 'Confirmed bookings today', 'kenvo-calendar-booking' ) ),
 			'upcoming'  => array( __( 'Upcoming', 'kenvo-calendar-booking' ), __( 'Confirmed, from now on', 'kenvo-calendar-booking' ) ),
