@@ -50,6 +50,7 @@ Filters:
 * `kenvo_cb_frontend_config` ( `$config` ) – the configuration passed to the booking widget.
 * `kenvo_cb_google_event` ( `$event`, `$booking` ) – the Google Calendar event before it is created.
 * `kenvo_cb_email` ( `$email` ) – an email before it is sent.
+* `kenvo_cb_attach_ics` ( `$attach`, `$booking` ) – whether to attach the calendar file to the visitor's confirmation email.
 * `kenvo_cb_rate_limit` ( `$limit` ) – the maximum booking attempts per IP address per 10 minutes.
 
 Each hook is documented in full where it is called in the source code.
@@ -117,7 +118,7 @@ Google APIs Terms of Service: https://developers.google.com/terms
 
 = 1.1.0 =
 * New: Google Meet links for bookings when Google Calendar is connected, shown in emails, on the confirmation screen and in the bookings list. On by default; turn it off under Kenvo Booking → Settings.
-* New: a calendar file (.ics) is attached to the visitor's confirmation email.
+* New: a calendar file (.ics) is attached to the visitor's confirmation email, unless Google Calendar has already sent them an invitation.
 * New: meeting types in the database, block, shortcode and REST API. Your existing booking rules become the default type.
 * New: more hooks for developers, listed under "Developer hooks".
 * Fixed: the booking calendar did not load on sites using plain permalinks.

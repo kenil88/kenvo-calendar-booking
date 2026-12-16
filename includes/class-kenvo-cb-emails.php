@@ -43,7 +43,7 @@ class Kenvo_CB_Emails {
 			$site
 		);
 
-		$ics = Kenvo_CB_ICS::write_temp_file( $booking );
+		$ics = self::should_attach_ics( $booking ) ? Kenvo_CB_ICS::write_temp_file( $booking ) : '';
 		try {
 			self::send( $booking->email, $subject, $lines, '', $ics ? array( 'booking.ics' => $ics ) : array() );
 		} finally {
@@ -78,6 +78,31 @@ class Kenvo_CB_Emails {
 		}
 		array_push( $lines, '', $booking->notes, '', admin_url( 'admin.php?page=kenvo-cb-bookings' ) );
 		self::send( Kenvo_CB_Settings::get( 'notify_email' ), $subject, $lines, $booking->email );
+	}
+
+	/**
+	 * Should the visitor's confirmation email include the calendar file?
+	 *
+	 * Not when Google has already invited the visitor, because the invitation puts the
+	 * meeting in their calendar and the file would add it a second time.
+	 *
+	 * @param object $booking Booking row, after the Google event was attempted.
+	 * @return bool
+	 */
+	private static function should_attach_ics( $booking ) {
+		$invited = Kenvo_CB_Google_Calendar::is_connected()
+			&& Kenvo_CB_Settings::get( 'google_invite_attendee' )
+			&& $booking->google_event_id;
+
+		/**
+		 * Filter whether booking.ics is attached to the visitor's confirmation email.
+		 *
+		 * @since 1.1.0
+		 *
+		 * @param bool   $attach  False when Google has sent the visitor an invitation, otherwise true.
+		 * @param object $booking Booking row.
+		 */
+		return (bool) apply_filters( 'kenvo_cb_attach_ics', ! $invited, $booking );
 	}
 
 	/**

@@ -327,6 +327,12 @@ class Kenvo_CB_Bookings {
 	 * @param object $booking Booking row; google_event_id and meeting_url are updated on it.
 	 */
 	public static function complete( $booking ) {
+		// A booking confirmed again after a cancellation still has the ID of its deleted event.
+		if ( $booking->google_event_id ) {
+			self::update( $booking->id, array( 'google_event_id' => '' ) );
+			$booking->google_event_id = '';
+		}
+
 		if ( Kenvo_CB_Google_Calendar::is_connected() ) {
 			$event = Kenvo_CB_Google_Calendar::create_booking_event( $booking );
 			if ( ! is_wp_error( $event ) ) {
