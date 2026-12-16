@@ -48,7 +48,7 @@ class Kenvo_CB_Admin {
 			self::CAP,
 			'kenvo-cb-bookings',
 			array( 'Kenvo_CB_Admin_Pages', 'bookings' ),
-			'dashicons-calendar-alt',
+			self::menu_icon(),
 			26
 		);
 		add_submenu_page( 'kenvo-cb-bookings', __( 'Bookings', 'kenvo-calendar-booking' ), __( 'Bookings', 'kenvo-calendar-booking' ), self::CAP, 'kenvo-cb-bookings', array( 'Kenvo_CB_Admin_Pages', 'bookings' ) );
@@ -63,6 +63,20 @@ class Kenvo_CB_Admin {
 		 * @param string $parent_slug Parent slug to pass to add_submenu_page().
 		 */
 		do_action( 'kenvo_cb_admin_menu', 'kenvo-cb-bookings' );
+	}
+
+	/**
+	 * Menu icon as a data URI. WordPress recolours black SVG icons to match the admin colour scheme.
+	 *
+	 * @return string
+	 */
+	private static function menu_icon() {
+		$file = KENVO_CB_PATH . 'admin/images/kenvo-menu-icon.svg';
+		if ( ! is_readable( $file ) ) {
+			return 'dashicons-calendar-alt';
+		}
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents, WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- local image; WordPress needs base64 here.
+		return 'data:image/svg+xml;base64,' . base64_encode( file_get_contents( $file ) );
 	}
 
 	/**

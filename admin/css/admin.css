@@ -1,98 +1,227 @@
-/* Kenvo Calendar Booking – admin screens. Follows the user's admin colour scheme. */
+/*
+ * Kenvo Calendar Booking – admin screens.
+ *
+ * Everything is scoped to .kenvo-cb-admin. The accent comes from the Kenvo logo and is the
+ * same in every admin colour scheme. White on it, and it on white, both pass WCAG AA.
+ */
 
-.kenvo-cb-bar,
-.kenvo-cb-wrap,
-.kenvo-cb-welcome {
-	--kenvo-cb-theme: var(--wp-admin-theme-color, #2271b1);
-	--kenvo-cb-line: #dcdcde;
+.kenvo-cb-admin {
+	--kenvo-admin-accent: #2563eb;
+	--kenvo-admin-accent-dark: #1d4ed8;
+	--kenvo-admin-accent-soft: #eff4ff;
+	--kenvo-admin-line: #e2e4e9;
+	--kenvo-admin-field: #868b95;
+	--kenvo-admin-text: #1d2327;
+	--kenvo-admin-muted: #5b616b;
+	--kenvo-admin-danger: #b32d2e;
 }
 
 /* ---------- header bar ---------- */
 
-.kenvo-cb-bar {
+.kenvo-cb-admin.kenvo-cb-bar {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
 	gap: 4px 10px;
 	margin-inline-start: -20px;
 	padding: 0 20px;
-	border-bottom: 1px solid var(--kenvo-cb-line);
+	border-bottom: 1px solid var(--kenvo-admin-line);
 	background: #fff;
+	color: var(--kenvo-admin-text);
 }
 
-.kenvo-cb-bar > .dashicons {
-	color: var(--kenvo-cb-theme);
+.kenvo-cb-admin .kenvo-cb-bar__logo {
+	display: block;
+	width: 32px;
+	height: 32px;
+	margin: 12px 0;
+	border-radius: 8px;
 }
 
-.kenvo-cb-bar__name {
-	padding: 14px 0;
-	font-size: 14px;
+.kenvo-cb-admin .kenvo-cb-bar__name {
+	font-size: 15px;
 }
 
-.kenvo-cb-bar__version {
-	color: #646970;
+.kenvo-cb-admin .kenvo-cb-bar__version {
+	padding: 2px 8px;
+	border-radius: 999px;
+	background: var(--kenvo-admin-accent-soft);
+	color: var(--kenvo-admin-accent-dark);
 	font-size: 12px;
+	font-weight: 500;
 }
 
-.kenvo-cb-bar__nav {
+.kenvo-cb-admin .kenvo-cb-bar__nav {
 	display: flex;
 	flex-wrap: wrap;
+	align-self: stretch;
 	margin-inline-start: auto;
 }
 
-.kenvo-cb-bar__nav a {
+.kenvo-cb-admin .kenvo-cb-bar__nav a {
+	display: flex;
+	align-items: center;
+	gap: 4px;
 	padding: 14px 12px 12px;
 	border-bottom: 2px solid transparent;
-	color: #1d2327;
+	color: var(--kenvo-admin-text);
 	text-decoration: none;
 }
 
-.kenvo-cb-bar__nav a:hover {
-	color: var(--kenvo-cb-theme);
+.kenvo-cb-admin .kenvo-cb-bar__nav a:hover {
+	color: var(--kenvo-admin-accent);
 }
 
-.kenvo-cb-bar__nav a:focus-visible {
-	outline: 2px solid var(--kenvo-cb-theme);
-	outline-offset: -2px;
-	box-shadow: none;
-}
-
-.kenvo-cb-bar__nav a[aria-current] {
-	border-bottom-color: var(--kenvo-cb-theme);
+.kenvo-cb-admin .kenvo-cb-bar__nav a[aria-current] {
+	border-bottom-color: var(--kenvo-admin-accent);
 	font-weight: 600;
 }
 
-.kenvo-cb-bar__nav .dashicons {
+.kenvo-cb-admin .kenvo-cb-bar__nav .dashicons {
 	width: 14px;
 	height: 14px;
 	font-size: 14px;
-	vertical-align: text-bottom;
 }
 
-/* ---------- shared ---------- */
+/* ---------- buttons, links, fields ---------- */
 
-.kenvo-cb-card {
-	box-sizing: border-box;
-	margin: 0;
-	padding: 20px;
-	border: 1px solid var(--kenvo-cb-line);
-	border-radius: 4px;
+.kenvo-cb-admin a:not(.button):not(.submitdelete) {
+	color: var(--kenvo-admin-accent-dark);
+}
+
+.kenvo-cb-admin .kenvo-cb-bar__nav a:not(.button):not(.submitdelete):not(:hover),
+.kenvo-cb-admin .kenvo-cb-nav__item.kenvo-cb-nav__item:not(.button):not(.is-active) {
+	color: var(--kenvo-admin-text);
+}
+
+.kenvo-cb-admin :is(a, button, input, summary):focus-visible {
+	outline: 2px solid var(--kenvo-admin-accent);
+	outline-offset: 2px;
+	box-shadow: none;
+}
+
+.kenvo-cb-admin .kenvo-cb-bar__nav a:focus-visible {
+	outline-offset: -2px;
+}
+
+.wp-core-ui .kenvo-cb-admin .button {
+	min-height: 36px;
+	padding: 0 14px;
+	border-color: var(--kenvo-admin-accent);
+	border-radius: 8px;
 	background: #fff;
+	color: var(--kenvo-admin-accent-dark);
+	font-weight: 500;
+	line-height: 34px;
 }
 
-.kenvo-cb-card > :first-child {
+.wp-core-ui .kenvo-cb-admin .button:is(:hover, :focus, :active) {
+	border-color: var(--kenvo-admin-accent-dark);
+	background: var(--kenvo-admin-accent-soft);
+	color: var(--kenvo-admin-accent-dark);
+}
+
+.wp-core-ui .kenvo-cb-admin .button-primary {
+	background: var(--kenvo-admin-accent);
+	color: #fff;
+}
+
+.wp-core-ui .kenvo-cb-admin .button-primary:is(:hover, :focus, :active) {
+	background: var(--kenvo-admin-accent-dark);
+	color: #fff;
+}
+
+.wp-core-ui .kenvo-cb-admin .button-primary:disabled {
+	border-color: var(--kenvo-admin-accent) !important;
+	background: var(--kenvo-admin-accent) !important;
+	color: #fff !important;
+	opacity: 0.7;
+}
+
+.wp-core-ui .kenvo-cb-admin .button:focus-visible {
+	outline: 2px solid var(--kenvo-admin-accent);
+	outline-offset: 2px;
+	box-shadow: none;
+}
+
+.kenvo-cb-wrap.kenvo-cb-admin input:is([type="text"], [type="email"], [type="password"], [type="number"], [type="date"], [type="time"], [type="search"]) {
+	box-sizing: border-box;
+	min-height: 40px;
+	margin: 0;
+	padding: 0 12px;
+	border: 1px solid var(--kenvo-admin-field);
+	border-radius: 8px;
+	background: #fff;
+	color: var(--kenvo-admin-text);
+}
+
+.kenvo-cb-wrap.kenvo-cb-admin input[readonly] {
+	background: #f6f7f9;
+}
+
+.kenvo-cb-wrap.kenvo-cb-admin input:is([type="text"], [type="email"], [type="password"], [type="number"], [type="date"], [type="time"], [type="search"]):focus {
+	border-color: var(--kenvo-admin-accent);
+	outline: 2px solid var(--kenvo-admin-accent);
+	outline-offset: 0;
+	box-shadow: none;
+}
+
+.kenvo-cb-admin .kenvo-cb-icon {
+	flex: none;
+	width: 20px;
+	height: 20px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.8;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+/* ---------- cards ---------- */
+
+.kenvo-cb-admin .kenvo-cb-card {
+	box-sizing: border-box;
+	min-width: 0;
+	margin: 0;
+	padding: 24px;
+	border: 1px solid var(--kenvo-admin-line);
+	border-radius: 12px;
+	background: #fff;
+	box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+	color: var(--kenvo-admin-text);
+}
+
+.kenvo-cb-admin .kenvo-cb-card > :first-child {
 	margin-top: 0;
 }
 
-.kenvo-cb-card > :last-child {
+.kenvo-cb-admin .kenvo-cb-card > :last-child {
 	margin-bottom: 0;
 }
 
-.kenvo-cb-wrap .description {
-	color: #646970;
+.kenvo-cb-admin .kenvo-cb-card h2 {
+	margin: 0;
+	font-size: 16px;
+	font-weight: 600;
+	line-height: 1.4;
 }
 
-.kenvo-cb-status {
+.kenvo-cb-admin .kenvo-cb-card h3 {
+	margin: 28px 0 4px;
+	font-size: 14px;
+}
+
+.kenvo-cb-admin .kenvo-cb-card__head {
+	margin-bottom: 20px;
+}
+
+.kenvo-cb-admin .description {
+	margin: 4px 0 0;
+	color: var(--kenvo-admin-muted);
+	font-size: 13px;
+}
+
+.kenvo-cb-admin .kenvo-cb-status {
 	display: inline-block;
 	padding: 2px 10px;
 	border-radius: 999px;
@@ -102,131 +231,429 @@
 	white-space: nowrap;
 }
 
-.kenvo-cb-status.is-confirmed {
+.kenvo-cb-admin .kenvo-cb-status.is-confirmed {
 	background: #edfaef;
 	color: #00650f;
 }
 
-.kenvo-cb-status.is-cancelled {
+.kenvo-cb-admin .kenvo-cb-status.is-cancelled {
 	background: #fcf0f1;
 	color: #8a2424;
 }
 
-.kenvo-cb-status.is-pending {
+.kenvo-cb-admin .kenvo-cb-status.is-pending {
 	background: #fcf9e8;
 	color: #674600;
 }
 
-.kenvo-cb-copy {
+.kenvo-cb-admin .kenvo-cb-copy {
 	display: flex;
+	align-items: center;
 	gap: 8px;
-	max-width: 640px;
 }
 
-.kenvo-cb-copy input {
+.kenvo-cb-admin .kenvo-cb-copy input {
 	flex: 1;
 	min-width: 0;
 }
 
-/* ---------- toggle switch ---------- */
+/* ---------- settings layout ---------- */
 
-.kenvo-cb-switch {
-	display: inline-flex;
-	align-items: flex-start;
-	gap: 10px;
-	line-height: 20px;
+.kenvo-cb-admin .kenvo-cb-layout {
+	display: grid;
+	grid-template-columns: 208px minmax(0, 1fr);
+	align-items: start;
+	gap: 24px;
+	max-width: 1240px;
+	margin-top: 16px;
 }
 
-.kenvo-cb-switch input[type="checkbox"] {
+.kenvo-cb-admin .kenvo-cb-nav {
+	position: sticky;
+	top: 56px;
+	display: grid;
+	gap: 4px;
+}
+
+.kenvo-cb-admin .kenvo-cb-nav__item {
+	position: relative;
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 10px 14px;
+	border-radius: 8px;
+	font-size: 14px;
+	font-weight: 500;
+	text-decoration: none;
+	white-space: nowrap;
+}
+
+.kenvo-cb-admin .kenvo-cb-nav__item:hover {
+	background: #fff;
+}
+
+.kenvo-cb-admin .kenvo-cb-nav__item.is-active {
+	background: #fff;
+	box-shadow: 0 1px 2px rgba(16, 24, 40, 0.08);
+	font-weight: 600;
+}
+
+.kenvo-cb-admin .kenvo-cb-nav__item.is-active::before {
+	content: "";
 	position: absolute;
-	opacity: 0;
+	inset-block: 8px;
+	inset-inline-start: 0;
+	width: 3px;
+	border-radius: 3px;
+	background: var(--kenvo-admin-accent);
+}
+
+.kenvo-cb-admin .kenvo-cb-form {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 20px;
+	min-width: 0;
+}
+
+/* Keep fields reached with the Tab key clear of the save bar. */
+.kenvo-cb-admin .kenvo-cb-form :is(a, button, input) {
+	scroll-margin-bottom: 110px;
+}
+
+.kenvo-cb-admin .kenvo-cb-panel:not([hidden]) {
+	display: grid;
+	gap: 20px;
+}
+
+/* ---------- field rows ---------- */
+
+.kenvo-cb-admin .kenvo-cb-field {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(280px, 1fr);
+	align-items: center;
+	gap: 8px 32px;
+	padding: 18px 0;
+	border-top: 1px solid var(--kenvo-admin-line);
+}
+
+.kenvo-cb-admin .kenvo-cb-field:last-child {
+	padding-bottom: 0;
+}
+
+.kenvo-cb-admin :is(.kenvo-cb-field__text, .kenvo-cb-toggle) label {
+	font-size: 14px;
+	font-weight: 500;
+}
+
+.kenvo-cb-admin .kenvo-cb-field__control > input {
+	width: 100%;
+}
+
+.kenvo-cb-admin .kenvo-cb-affix {
+	position: relative;
+}
+
+.kenvo-cb-admin .kenvo-cb-affix .kenvo-cb-icon {
+	position: absolute;
+	inset-block-start: 10px;
+	inset-inline-start: 12px;
+	color: var(--kenvo-admin-muted);
 	pointer-events: none;
 }
 
-.kenvo-cb-switch__track {
-	position: relative;
-	flex: none;
+.kenvo-cb-wrap.kenvo-cb-admin .kenvo-cb-affix input[type="email"] {
+	width: 100%;
+	padding-inline-start: 42px;
+}
+
+.kenvo-cb-admin .kenvo-cb-chip {
+	margin: 8px 0 0;
+	padding: 4px 10px;
+	border: 1px solid var(--kenvo-admin-accent);
+	border-radius: 999px;
+	background: var(--kenvo-admin-accent-soft);
+	color: var(--kenvo-admin-accent-dark);
+	font-weight: 500;
+	cursor: pointer;
+}
+
+.kenvo-cb-admin .kenvo-cb-chip:hover {
+	background: #dbe6fe;
+}
+
+.kenvo-cb-admin .kenvo-cb-chip code {
+	padding: 0;
+	background: none;
+	color: inherit;
+}
+
+/* ---------- number input ---------- */
+
+.kenvo-cb-admin .kenvo-cb-number {
+	display: inline-flex;
+	align-items: center;
 	box-sizing: border-box;
-	width: 36px;
-	height: 20px;
-	border: 1px solid #646970;
+	height: 40px;
+	border: 1px solid var(--kenvo-admin-field);
+	border-radius: 8px;
+	background: #fff;
+	overflow: hidden;
+}
+
+.kenvo-cb-admin .kenvo-cb-number:focus-within {
+	border-color: var(--kenvo-admin-accent);
+	outline: 2px solid var(--kenvo-admin-accent);
+}
+
+.kenvo-cb-wrap.kenvo-cb-admin .kenvo-cb-number input[type="number"] {
+	width: 60px;
+	min-height: 38px;
+	padding: 0 4px;
+	border: 0;
+	border-radius: 0;
+	outline: 0;
+	appearance: textfield;
+	-moz-appearance: textfield;
+	text-align: center;
+}
+
+.kenvo-cb-admin .kenvo-cb-number input::-webkit-inner-spin-button {
+	display: none;
+}
+
+.kenvo-cb-admin .kenvo-cb-number__unit {
+	margin-inline-end: 10px;
+	padding: 2px 8px;
+	border-radius: 6px;
+	background: #f0f1f4;
+	color: var(--kenvo-admin-muted);
+	font-size: 12px;
+}
+
+.kenvo-cb-admin .kenvo-cb-number button {
+	width: 38px;
+	height: 100%;
+	padding: 0;
+	border: 0;
+	background: #f6f7f9;
+	color: var(--kenvo-admin-text);
+	font-size: 18px;
+	line-height: 1;
+	cursor: pointer;
+}
+
+.kenvo-cb-admin .kenvo-cb-number button:hover {
+	background: var(--kenvo-admin-accent-soft);
+	color: var(--kenvo-admin-accent-dark);
+}
+
+/* ---------- meeting length ---------- */
+
+.kenvo-cb-admin .kenvo-cb-segments {
+	display: flex;
+	width: fit-content;
+	max-width: 100%;
+	box-sizing: border-box;
+	padding: 3px;
 	border-radius: 10px;
-	background: #fff;
-	transition: background-color 0.15s;
+	background: #eceef2;
 }
 
-.kenvo-cb-switch__track::before {
-	content: "";
+.kenvo-cb-admin .kenvo-cb-segments label {
+	position: relative;
+}
+
+.kenvo-cb-admin .kenvo-cb-segments input[type="radio"] {
 	position: absolute;
-	inset-block-start: 3px;
-	inset-inline-start: 3px;
-	width: 12px;
-	height: 12px;
-	border-radius: 50%;
-	background: #646970;
-	transition: inset-inline-start 0.15s;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	margin: 0;
+	opacity: 0;
+	cursor: pointer;
 }
 
-.kenvo-cb-switch input:checked + .kenvo-cb-switch__track {
-	border-color: var(--kenvo-cb-theme);
-	background: var(--kenvo-cb-theme);
+.kenvo-cb-admin .kenvo-cb-segments label > span {
+	display: block;
+	min-width: 24px;
+	padding: 8px 12px;
+	border-radius: 8px;
+	font-weight: 500;
+	text-align: center;
 }
 
-.kenvo-cb-switch input:checked + .kenvo-cb-switch__track::before {
-	inset-inline-start: 19px;
-	background: #fff;
+.kenvo-cb-admin .kenvo-cb-segments input:hover + span {
+	color: var(--kenvo-admin-accent-dark);
 }
 
-.kenvo-cb-switch input:focus-visible + .kenvo-cb-switch__track {
-	outline: 2px solid var(--kenvo-cb-theme);
+.kenvo-cb-admin .kenvo-cb-segments input:checked + span {
+	background: var(--kenvo-admin-accent);
+	color: #fff;
+}
+
+.kenvo-cb-admin .kenvo-cb-segments input:focus-visible + span {
+	outline: 2px solid var(--kenvo-admin-accent);
 	outline-offset: 2px;
 }
 
-.kenvo-cb-options {
-	display: grid;
-	gap: 16px;
-	justify-items: start;
-	margin: 16px 0 28px;
+.kenvo-cb-admin .kenvo-cb-length.is-custom .kenvo-cb-number {
+	margin-top: 10px;
 }
 
-.kenvo-cb-options .description {
-	display: block;
+/* WordPress marks <body> as js or no-js. Without JavaScript only the number input is shown. */
+.js .kenvo-cb-admin .kenvo-cb-length:not(.is-custom) .kenvo-cb-number,
+.no-js .kenvo-cb-admin :is(.kenvo-cb-segments, .kenvo-cb-week, .kenvo-cb-chip, .kenvo-cb-hours__copy, .kenvo-cb-number button) {
+	display: none;
 }
 
-/* ---------- settings ---------- */
+/* ---------- switch ---------- */
 
-.kenvo-cb-panel {
-	max-width: 760px;
-	padding-top: 8px;
+.kenvo-cb-admin .kenvo-cb-toggle {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 24px;
+	padding: 14px 0;
 }
 
-.kenvo-cb-hours {
-	margin: 16px 0;
-	border: 1px solid var(--kenvo-cb-line);
-	border-radius: 4px;
-	background: #fff;
+.kenvo-cb-admin .kenvo-cb-toggle + .kenvo-cb-toggle,
+.kenvo-cb-admin .kenvo-cb-card__head + .kenvo-cb-toggle {
+	border-top: 1px solid var(--kenvo-admin-line);
 }
 
-.kenvo-cb-hours__row {
+.kenvo-cb-admin .kenvo-cb-toggle:last-child {
+	padding-bottom: 0;
+}
+
+.kenvo-cb-admin input[type="checkbox"].kenvo-cb-switch {
 	position: relative;
+	flex: none;
+	box-sizing: border-box;
+	width: 40px;
+	min-width: 40px;
+	height: 22px;
+	margin: 0;
+	border: 0;
+	border-radius: 11px;
+	background: #7c818b;
+	box-shadow: none;
+	appearance: none;
+	-webkit-appearance: none;
+	cursor: pointer;
+	transition: background-color 0.15s;
+}
+
+.kenvo-cb-admin input[type="checkbox"].kenvo-cb-switch::before {
+	content: "" !important;
+	position: absolute;
+	inset-block-start: 3px;
+	inset-inline-start: 3px;
+	float: none;
+	width: 16px;
+	height: 16px;
+	margin: 0;
+	border-radius: 50%;
+	background: #fff;
+	transition: inset-inline-start 0.15s;
+}
+
+.kenvo-cb-admin input[type="checkbox"].kenvo-cb-switch:checked {
+	background: var(--kenvo-admin-accent);
+}
+
+.kenvo-cb-admin input[type="checkbox"].kenvo-cb-switch:checked::before {
+	inset-inline-start: 21px;
+}
+
+.kenvo-cb-admin input[type="checkbox"].kenvo-cb-switch:focus-visible {
+	outline: 2px solid var(--kenvo-admin-accent);
+	outline-offset: 2px;
+}
+
+@media (forced-colors: active) {
+	.kenvo-cb-admin input[type="checkbox"].kenvo-cb-switch {
+		border: 1px solid ButtonText;
+	}
+
+	.kenvo-cb-admin input[type="checkbox"].kenvo-cb-switch::before {
+		background: ButtonText;
+	}
+
+	.kenvo-cb-admin .kenvo-cb-segments input:checked + span {
+		outline: 2px solid Highlight;
+	}
+}
+
+/* ---------- availability ---------- */
+
+.kenvo-cb-admin .kenvo-cb-week {
+	display: grid;
+	grid-template-columns: repeat(7, minmax(0, 1fr));
+	gap: 8px;
+	margin-bottom: 16px;
+	padding: 14px;
+	border-radius: 10px;
+	background: #f6f7f9;
+	font-size: 12px;
+	font-weight: 500;
+	text-align: center;
+}
+
+.kenvo-cb-admin .kenvo-cb-week > div {
+	display: grid;
+	gap: 4px;
+	justify-items: center;
+}
+
+.kenvo-cb-admin .kenvo-cb-week__hours {
+	color: var(--kenvo-admin-muted);
+	font-weight: 400;
+	white-space: nowrap;
+}
+
+/* Midnight to midnight, top to bottom. */
+.kenvo-cb-admin .kenvo-cb-week__track {
+	position: relative;
+	width: 100%;
+	max-width: 44px;
+	height: 72px;
+	border-radius: 6px;
+	background: #e2e5eb;
+	overflow: hidden;
+}
+
+.kenvo-cb-admin .kenvo-cb-week__track span {
+	position: absolute;
+	inset-inline: 0;
+	border-radius: 4px;
+	background: var(--kenvo-admin-accent);
+	transition: top 0.2s, height 0.2s;
+}
+
+.kenvo-cb-admin .kenvo-cb-hours {
+	margin-bottom: 16px;
+}
+
+.kenvo-cb-admin .kenvo-cb-hours__row {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
 	gap: 8px 16px;
-	min-height: 32px;
-	padding: 12px 16px;
+	min-height: 40px;
+	padding: 10px 0;
+	border-bottom: 1px solid var(--kenvo-admin-line);
 }
 
-.kenvo-cb-hours__row + .kenvo-cb-hours__row {
-	border-top: 1px solid #f0f0f1;
+.kenvo-cb-admin .kenvo-cb-hours__day {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	width: 148px;
+	font-size: 14px;
+	font-weight: 500;
 }
 
-.kenvo-cb-hours__row .kenvo-cb-switch {
-	width: 150px;
-	font-weight: 600;
-}
-
-.kenvo-cb-hours__times {
+.kenvo-cb-admin .kenvo-cb-hours__times {
 	display: flex;
 	flex: 1;
 	flex-wrap: wrap;
@@ -234,64 +661,103 @@
 	gap: 8px;
 }
 
-.kenvo-cb-hours__times .button-link {
+.kenvo-cb-admin .kenvo-cb-hours__copy {
+	display: flex;
+	gap: 4px;
 	margin-inline-start: auto;
 }
 
-.kenvo-cb-hours__closed,
-.kenvo-cb-hours__row.is-off .kenvo-cb-hours__times {
+.kenvo-cb-admin .kenvo-cb-hours__copy button {
+	padding: 6px 8px;
+	border: 0;
+	border-radius: 6px;
+	background: none;
+	color: var(--kenvo-admin-accent-dark);
+	font-size: 12px;
+	font-weight: 500;
+	white-space: nowrap;
+	cursor: pointer;
+}
+
+.kenvo-cb-admin .kenvo-cb-hours__copy button:hover {
+	background: var(--kenvo-admin-accent-soft);
+}
+
+.kenvo-cb-admin .kenvo-cb-hours__closed,
+.kenvo-cb-admin .kenvo-cb-hours__row.is-off .kenvo-cb-hours__times {
 	display: none;
 }
 
-.kenvo-cb-hours__row.is-off .kenvo-cb-hours__closed {
+.kenvo-cb-admin .kenvo-cb-hours__row.is-off .kenvo-cb-hours__closed {
 	display: inline;
 }
 
-.kenvo-cb-google {
+.kenvo-cb-admin .kenvo-cb-hours__row.is-off {
+	color: var(--kenvo-admin-muted);
+}
+
+/* ---------- google ---------- */
+
+.kenvo-cb-admin .kenvo-cb-google {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
-	gap: 12px;
-	margin-top: 16px;
+	gap: 16px;
+	background: linear-gradient(120deg, var(--kenvo-admin-accent-soft), #fff 70%);
 }
 
-.kenvo-cb-google > div {
+.kenvo-cb-admin .kenvo-cb-google > div {
 	flex: 1 1 220px;
 }
 
-.kenvo-cb-google .description {
-	display: block;
+.kenvo-cb-admin .kenvo-cb-google h2 {
+	font-size: 18px;
 }
 
-.kenvo-cb-dot {
+.kenvo-cb-admin .kenvo-cb-google code {
+	overflow-wrap: anywhere;
+}
+
+.kenvo-cb-admin .kenvo-cb-dot {
 	flex: none;
-	width: 12px;
-	height: 12px;
+	width: 14px;
+	height: 14px;
+	margin: 6px;
 	border-radius: 50%;
-	background: #a7aaad;
+	background: #868b95;
+	box-shadow: 0 0 0 6px rgba(134, 139, 149, 0.18);
 }
 
-.kenvo-cb-dot.is-on {
-	background: #00a32a;
-	box-shadow: 0 0 0 4px #edfaef;
+.kenvo-cb-admin .kenvo-cb-dot.is-on {
+	background: var(--kenvo-admin-accent);
+	box-shadow: 0 0 0 6px rgba(37, 99, 235, 0.18);
 }
 
-.kenvo-cb-steps {
-	margin: 16px 0;
+.kenvo-cb-admin .kenvo-cb-steps {
+	margin: 0;
 	padding: 0;
 	list-style: none;
 	counter-reset: kenvo-cb-step;
 }
 
-.kenvo-cb-steps li {
+.kenvo-cb-admin .kenvo-cb-steps li {
 	position: relative;
 	margin: 0;
-	padding: 2px 0 24px;
+	padding: 4px 0 24px;
 	padding-inline-start: 44px;
 	counter-increment: kenvo-cb-step;
 }
 
-.kenvo-cb-steps li::before {
+.kenvo-cb-admin .kenvo-cb-steps li:last-child {
+	padding-bottom: 0;
+}
+
+.kenvo-cb-admin .kenvo-cb-steps p {
+	margin: 4px 0 8px;
+	color: var(--kenvo-admin-muted);
+}
+
+.kenvo-cb-admin .kenvo-cb-steps li::before {
 	content: counter(kenvo-cb-step);
 	position: absolute;
 	inset-block-start: 0;
@@ -299,86 +765,277 @@
 	width: 28px;
 	height: 28px;
 	border-radius: 50%;
-	background: var(--kenvo-cb-theme);
+	background: var(--kenvo-admin-accent);
 	color: #fff;
 	font-weight: 600;
 	line-height: 28px;
 	text-align: center;
 }
 
-.kenvo-cb-steps li:not(:last-child)::after {
+.kenvo-cb-admin .kenvo-cb-steps li:not(:last-child)::after {
 	content: "";
 	position: absolute;
 	inset-block: 32px 4px;
 	inset-inline-start: 13px;
-	border-inline-start: 2px solid var(--kenvo-cb-line);
+	border-inline-start: 2px solid var(--kenvo-admin-line);
 }
 
-.kenvo-cb-steps label {
-	display: block;
-	margin-bottom: 4px;
+/* ---------- danger zone ---------- */
+
+.kenvo-cb-admin .kenvo-cb-card.is-danger {
+	border-color: #e5a5a6;
+	background: #fff8f8;
+}
+
+.kenvo-cb-admin .is-danger h2 {
+	color: var(--kenvo-admin-danger);
+}
+
+.kenvo-cb-admin .is-danger .kenvo-cb-card__head + .kenvo-cb-toggle {
+	border-top-color: #f0cccc;
+}
+
+.kenvo-cb-admin .is-danger input[type="checkbox"].kenvo-cb-switch:checked {
+	background: var(--kenvo-admin-danger);
+}
+
+/* ---------- preview ---------- */
+
+.kenvo-cb-admin .kenvo-cb-mock {
+	box-sizing: border-box;
+	display: grid;
+	max-width: 320px;
+	gap: 8px;
+	padding: 16px;
+	border: 1px solid var(--kenvo-admin-line);
+	border-radius: 12px;
+	box-shadow: 0 8px 24px -12px rgba(0, 0, 0, 0.2);
+}
+
+.kenvo-cb-admin .kenvo-cb-mock > strong {
+	font-size: 14px;
+}
+
+.kenvo-cb-admin .kenvo-cb-mock__meta {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	color: var(--kenvo-admin-muted);
+	font-size: 12px;
+}
+
+.kenvo-cb-admin .kenvo-cb-mock__meta .kenvo-cb-icon {
+	width: 14px;
+	height: 14px;
+}
+
+.kenvo-cb-admin .kenvo-cb-mock__days {
+	display: grid;
+	grid-template-columns: repeat(7, 1fr);
+	gap: 3px;
+	max-width: 260px;
+}
+
+.kenvo-cb-admin .kenvo-cb-mock__days span {
+	position: relative;
+	display: grid;
+	place-items: center;
+	aspect-ratio: 1;
+	border-radius: 50%;
+	color: #8a8f98;
+	font-size: 11px;
+	overflow: hidden;
+}
+
+.kenvo-cb-admin .kenvo-cb-mock__days .is-open {
+	color: var(--kenvo-admin-text);
+	font-weight: 600;
+}
+
+/* A pseudo-element keeps the tint from fading the number. */
+.kenvo-cb-admin .kenvo-cb-mock__days .is-open::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	background: var(--kenvo-mock-accent);
+	opacity: 0.16;
+}
+
+.kenvo-cb-admin .kenvo-cb-mock .is-selected {
+	border-color: var(--kenvo-mock-accent);
+	background: var(--kenvo-mock-accent);
+	color: var(--kenvo-mock-on-accent);
+	font-weight: 600;
+}
+
+.kenvo-cb-admin .kenvo-cb-mock__times {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 6px;
+}
+
+.kenvo-cb-admin .kenvo-cb-mock__times span {
+	padding: 5px;
+	border: 1px solid var(--kenvo-admin-line);
+	border-radius: 999px;
+	font-size: 12px;
+	font-weight: 500;
+	text-align: center;
+}
+
+.kenvo-cb-admin .kenvo-cb-mock__empty {
+	color: var(--kenvo-admin-muted);
+	font-size: 12px;
+}
+
+.kenvo-cb-admin .kenvo-cb-preview__color {
+	display: flex;
+	align-items: flex-start;
+	gap: 12px;
+	margin-top: 16px;
+}
+
+.kenvo-cb-admin .kenvo-cb-preview__color input {
+	flex: none;
+	width: 40px;
+	height: 36px;
+	padding: 3px;
+	border: 1px solid var(--kenvo-admin-field);
+	border-radius: 8px;
+	background: #fff;
+	cursor: pointer;
+}
+
+.kenvo-cb-admin .kenvo-cb-preview__color label {
 	font-weight: 500;
 }
 
-.kenvo-cb-steps p > input {
-	display: block;
-	width: 100%;
-	max-width: 640px;
+/* ---------- save bar and toast ---------- */
+
+.kenvo-cb-admin .kenvo-cb-savebar {
+	position: sticky;
+	bottom: 12px;
+	z-index: 5;
+	grid-column: 1 / -1;
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding: 12px 16px;
+	border: 1px solid var(--kenvo-admin-line);
+	border-radius: 12px;
+	background: #fff;
+	box-shadow: 0 6px 20px -8px rgba(16, 24, 40, 0.25);
+	transition: border-color 0.15s, background-color 0.15s;
+}
+
+.kenvo-cb-admin .kenvo-cb-savebar.is-dirty {
+	border-color: var(--kenvo-admin-accent);
+	background: var(--kenvo-admin-accent-soft);
+}
+
+.kenvo-cb-admin .kenvo-cb-savebar__text {
+	flex: 1;
+	color: var(--kenvo-admin-muted);
+}
+
+.kenvo-cb-admin .is-dirty .kenvo-cb-savebar__text {
+	color: var(--kenvo-admin-text);
+	font-weight: 600;
+}
+
+.kenvo-cb-admin .kenvo-cb-savebar .spinner {
+	float: none;
+	margin: 0;
+}
+
+.kenvo-cb-admin .kenvo-cb-toast {
+	position: fixed;
+	inset-block-start: 104px;
+	inset-inline-end: 24px;
+	z-index: 100;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 12px 18px;
+	border-radius: 10px;
+	background: #10552a;
+	box-shadow: 0 8px 24px -6px rgba(0, 0, 0, 0.35);
+	color: #fff;
+	font-weight: 500;
+	animation: kenvo-cb-toast 0.25s ease-out;
+}
+
+@keyframes kenvo-cb-toast {
+	from {
+		opacity: 0;
+		transform: translateY(-12px);
+	}
 }
 
 /* ---------- bookings ---------- */
 
-.kenvo-cb-stats {
+.kenvo-cb-admin .kenvo-cb-stats {
 	display: grid;
 	grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-	gap: 12px;
+	gap: 16px;
 	margin: 16px 0;
 }
 
-.kenvo-cb-stats .kenvo-cb-card {
+.kenvo-cb-admin .kenvo-cb-stats .kenvo-cb-card {
 	display: grid;
 	gap: 4px;
-	padding: 16px;
+	padding: 18px 20px;
 }
 
-.kenvo-cb-stats__label {
+.kenvo-cb-admin .kenvo-cb-stats__label {
 	font-weight: 600;
 }
 
-.kenvo-cb-stats__number {
+.kenvo-cb-admin .kenvo-cb-stats__number {
+	color: var(--kenvo-admin-accent);
 	font-size: 28px;
 	font-weight: 600;
 	line-height: 1.2;
 }
 
-.kenvo-cb-line {
+.kenvo-cb-admin .kenvo-cb-line {
 	display: block;
 }
 
-.kenvo-cb-wrap .wp-list-table .column-status,
-.kenvo-cb-wrap .wp-list-table .column-google,
-.kenvo-cb-wrap .wp-list-table .column-meeting {
+.kenvo-cb-admin .subsubsub a.current:not(.button):not(.submitdelete) {
+	color: var(--kenvo-admin-text);
+}
+
+.kenvo-cb-admin .wp-list-table {
+	border-color: var(--kenvo-admin-line);
+	border-radius: 12px;
+	overflow: hidden;
+}
+
+.kenvo-cb-admin .wp-list-table .column-status,
+.kenvo-cb-admin .wp-list-table .column-google,
+.kenvo-cb-admin .wp-list-table .column-meeting {
 	width: 11%;
 }
 
-.kenvo-cb-empty {
+.kenvo-cb-admin .kenvo-cb-empty {
 	padding: 40px 16px;
 	text-align: center;
 }
 
-.kenvo-cb-empty strong {
+.kenvo-cb-admin .kenvo-cb-empty strong {
 	font-size: 16px;
 }
 
-.kenvo-cb-wrap .kenvo-cb-empty p {
+.kenvo-cb-wrap.kenvo-cb-admin .kenvo-cb-empty p {
 	max-width: 460px;
 	margin: 8px auto 16px;
-	color: #646970;
+	color: var(--kenvo-admin-muted);
 }
 
 /* ---------- days off ---------- */
 
-.kenvo-cb-columns {
+.kenvo-cb-admin .kenvo-cb-columns {
 	display: grid;
 	grid-template-columns: minmax(0, 320px) minmax(0, 1fr);
 	align-items: start;
@@ -387,57 +1044,65 @@
 	margin-top: 16px;
 }
 
-.kenvo-cb-columns label {
-	display: block;
-	margin-bottom: 4px;
-	font-weight: 600;
+.kenvo-cb-admin .kenvo-cb-columns h2 {
+	margin-bottom: 12px;
 }
 
-.kenvo-cb-columns p > input {
+.kenvo-cb-admin .kenvo-cb-columns label {
+	display: block;
+	margin-bottom: 4px;
+	font-weight: 500;
+}
+
+.kenvo-cb-admin .kenvo-cb-columns p > input {
 	display: block;
 	width: 100%;
 }
 
-.kenvo-cb-days {
+.kenvo-cb-admin .kenvo-cb-days {
 	margin: 0;
 }
 
-.kenvo-cb-days li {
+.kenvo-cb-admin .kenvo-cb-days li {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
 	gap: 16px;
 	margin: 0;
 	padding: 12px 0;
-	border-top: 1px solid #f0f0f1;
+	border-top: 1px solid var(--kenvo-admin-line);
 }
 
-.kenvo-cb-days .description {
+.kenvo-cb-admin .kenvo-cb-days .description {
 	display: block;
 }
 
-.kenvo-cb-past {
+.kenvo-cb-admin .kenvo-cb-past {
 	margin-top: 12px;
 	padding-top: 12px;
-	border-top: 1px solid var(--kenvo-cb-line);
+	border-top: 1px solid var(--kenvo-admin-line);
 }
 
-.kenvo-cb-past summary {
-	color: #646970;
+.kenvo-cb-admin .kenvo-cb-past summary {
+	color: var(--kenvo-admin-muted);
 	cursor: pointer;
 }
 
-.kenvo-cb-past ul {
+.kenvo-cb-admin .kenvo-cb-past ul {
 	margin-top: 8px;
 }
 
 /* ---------- welcome notice ---------- */
 
-.kenvo-cb-welcome h2 {
+.kenvo-cb-admin.kenvo-cb-welcome {
+	border-left-color: var(--kenvo-admin-accent);
+}
+
+.kenvo-cb-admin.kenvo-cb-welcome h2 {
 	margin: 12px 0;
 }
 
-.kenvo-cb-welcome ol {
+.kenvo-cb-admin.kenvo-cb-welcome ol {
 	display: grid;
 	grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
 	gap: 16px 32px;
@@ -446,48 +1111,133 @@
 	padding-inline-start: 18px;
 }
 
-.kenvo-cb-welcome li {
+.kenvo-cb-admin.kenvo-cb-welcome li {
 	margin: 0;
 }
 
-.kenvo-cb-welcome p {
+.kenvo-cb-admin.kenvo-cb-welcome p {
 	margin: 4px 0 10px;
 }
 
+/* ---------- layout by screen width ---------- */
+
+/* Preview beside the settings. */
+@media (min-width: 1280px) {
+	.kenvo-cb-admin .kenvo-cb-form:has(.kenvo-cb-preview:not([hidden])) {
+		grid-template-columns: minmax(0, 1fr) 288px;
+		align-items: start;
+	}
+
+	.kenvo-cb-admin .kenvo-cb-preview {
+		position: sticky;
+		top: 56px;
+	}
+}
+
+/* Too narrow for the copy buttons beside the times: line them up underneath. */
+@media (min-width: 960px) and (max-width: 1140px) {
+	.kenvo-cb-admin .kenvo-cb-hours__copy {
+		margin-inline-start: -8px;
+	}
+}
+
+/* Tabs as a bar that scrolls sideways. */
+@media (max-width: 959px) {
+	.kenvo-cb-admin .kenvo-cb-layout {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 16px;
+	}
+
+	.kenvo-cb-admin .kenvo-cb-nav {
+		position: relative;
+		top: 0;
+		display: flex;
+		margin: -4px;
+		padding: 4px;
+		overflow-x: auto;
+		scrollbar-width: thin;
+	}
+
+	.kenvo-cb-admin .kenvo-cb-nav__item {
+		flex: none;
+		padding: 8px 14px;
+		border: 1px solid var(--kenvo-admin-line);
+		border-radius: 999px;
+		background: #fff;
+	}
+
+	.kenvo-cb-admin .kenvo-cb-nav__item.kenvo-cb-nav__item.is-active:not(.button):not(.submitdelete) {
+		border-color: var(--kenvo-admin-accent);
+		background: var(--kenvo-admin-accent);
+		color: #fff;
+	}
+
+	.kenvo-cb-admin .kenvo-cb-nav__item.is-active::before {
+		content: none;
+	}
+}
+
 @media (max-width: 782px) {
-	.kenvo-cb-bar {
+	.kenvo-cb-admin.kenvo-cb-bar {
 		margin-inline-start: -10px;
 		padding: 0 10px;
 	}
 
-	.kenvo-cb-hours__row .kenvo-cb-switch {
+	.kenvo-cb-admin .kenvo-cb-bar__nav {
 		width: 100%;
-	}
-
-	.kenvo-cb-bar__nav {
 		margin-inline: -12px 0;
-		width: 100%;
 	}
 
-	.kenvo-cb-columns {
+	.kenvo-cb-admin .kenvo-cb-columns {
 		grid-template-columns: minmax(0, 1fr);
 	}
 }
 
 @media (max-width: 600px) {
 	/* Core makes room for the toolbar above #wpbody here; the bar needs it instead. */
-	.kenvo-cb-bar {
+	.kenvo-cb-admin.kenvo-cb-bar {
 		padding-top: 46px;
 	}
 
 	.kenvo-cb-bar ~ #wpbody {
 		padding-top: 0;
 	}
+
+	.kenvo-cb-admin .kenvo-cb-card {
+		padding: 18px 16px;
+	}
+
+	.kenvo-cb-admin .kenvo-cb-field {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.kenvo-cb-admin .kenvo-cb-segments label > span {
+		padding: 8px 9px;
+	}
+
+	.kenvo-cb-admin .kenvo-cb-hours__day {
+		width: 100%;
+	}
+
+	.kenvo-cb-admin .kenvo-cb-hours__row.is-off .kenvo-cb-hours__day {
+		width: auto;
+		flex: 1;
+	}
+
+	.kenvo-cb-admin .kenvo-cb-hours__copy {
+		margin-inline-start: -8px;
+	}
+
+	.kenvo-cb-admin .kenvo-cb-week {
+		gap: 4px;
+		padding: 10px 6px;
+	}
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.kenvo-cb-switch__track,
-	.kenvo-cb-switch__track::before {
-		transition: none;
+	.kenvo-cb-admin *,
+	.kenvo-cb-admin *::before {
+		animation: none !important;
+		transition: none !important;
 	}
 }

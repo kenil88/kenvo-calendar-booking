@@ -122,6 +122,7 @@ Google APIs Terms of Service: https://developers.google.com/terms
 
 = 1.1.0 =
 * Redesigned booking widget and admin screens.
+* New settings design and Kenvo branding in the admin.
 * New: Google Meet links for bookings when Google Calendar is connected, shown in emails, on the confirmation screen and in the bookings list. On by default; turn it off under Kenvo Booking → Settings.
 * New: a calendar file (.ics) is attached to the visitor's confirmation email, unless Google Calendar has already sent them an invitation.
 * New: meeting types in the database, block, shortcode and REST API. Your existing booking rules become the default type.

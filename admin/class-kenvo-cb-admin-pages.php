@@ -61,16 +61,16 @@ class Kenvo_CB_Admin_Pages {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only used to highlight the current link.
 		$current = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : '';
 		?>
-		<div class="kenvo-cb-bar">
-			<span class="dashicons dashicons-calendar-alt" aria-hidden="true"></span>
-			<strong class="kenvo-cb-bar__name"><?php esc_html_e( 'Kenvo Calendar Booking', 'kenvo-calendar-booking' ); ?></strong>
+		<div class="kenvo-cb-admin kenvo-cb-bar">
+			<img class="kenvo-cb-bar__logo" src="<?php echo esc_url( KENVO_CB_URL . 'admin/images/kenvo-logo.png' ); ?>" width="32" height="32" alt="">
+			<strong class="kenvo-cb-bar__name"><?php esc_html_e( 'Kenvo Booking', 'kenvo-calendar-booking' ); ?></strong>
 			<span class="kenvo-cb-bar__version">
 				<?php
 				/* translators: %s: plugin version */
 				echo esc_html( sprintf( __( 'Version %s', 'kenvo-calendar-booking' ), KENVO_CB_VERSION ) );
 				?>
 			</span>
-			<nav class="kenvo-cb-bar__nav" aria-label="<?php esc_attr_e( 'Kenvo Calendar Booking', 'kenvo-calendar-booking' ); ?>">
+			<nav class="kenvo-cb-bar__nav" aria-label="<?php esc_attr_e( 'Kenvo Booking', 'kenvo-calendar-booking' ); ?>">
 				<?php foreach ( $links as $page => $label ) : ?>
 					<a href="<?php echo esc_url( admin_url( 'admin.php?page=' . $page ) ); ?>"<?php echo $page === $current ? ' aria-current="page"' : ''; ?>><?php echo esc_html( $label ); ?></a>
 				<?php endforeach; ?>
@@ -89,7 +89,7 @@ class Kenvo_CB_Admin_Pages {
 	 */
 	public static function welcome_notice() {
 		?>
-		<div class="notice notice-info is-dismissible kenvo-cb-welcome" data-kenvo-welcome="<?php echo esc_attr( wp_create_nonce( 'kenvo_cb_dismiss_welcome' ) ); ?>">
+		<div class="notice notice-info is-dismissible kenvo-cb-admin kenvo-cb-welcome" data-kenvo-welcome="<?php echo esc_attr( wp_create_nonce( 'kenvo_cb_dismiss_welcome' ) ); ?>">
 			<h2><?php esc_html_e( 'Start taking bookings in three steps', 'kenvo-calendar-booking' ); ?></h2>
 			<ol>
 				<li>
@@ -139,7 +139,7 @@ class Kenvo_CB_Admin_Pages {
 			'cancelled' => array( __( 'Cancelled this month', 'kenvo-calendar-booking' ), __( 'By the date they were booked for', 'kenvo-calendar-booking' ) ),
 		);
 		?>
-		<div class="wrap kenvo-cb-wrap">
+		<div class="wrap kenvo-cb-admin kenvo-cb-wrap">
 			<h1 class="wp-heading-inline"><?php esc_html_e( 'Bookings', 'kenvo-calendar-booking' ); ?></h1>
 			<hr class="wp-header-end">
 
@@ -183,7 +183,7 @@ class Kenvo_CB_Admin_Pages {
 		$days = Kenvo_CB_Days_Off::upcoming();
 		$past = Kenvo_CB_Days_Off::past();
 		?>
-		<div class="wrap kenvo-cb-wrap">
+		<div class="wrap kenvo-cb-admin kenvo-cb-wrap">
 			<h1><?php esc_html_e( 'Days Off', 'kenvo-calendar-booking' ); ?></h1>
 			<hr class="wp-header-end">
 			<p><?php esc_html_e( 'Visitors cannot book on these dates. If Google Calendar is connected and day-off sync is on, an all-day event is added to your calendar too.', 'kenvo-calendar-booking' ); ?></p>
@@ -281,32 +281,63 @@ class Kenvo_CB_Admin_Pages {
 		$current = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : 'general';
 		$current = isset( $tabs[ $current ] ) ? $current : 'general';
 		?>
-		<div class="wrap kenvo-cb-wrap">
+		<div class="wrap kenvo-cb-admin kenvo-cb-wrap">
 			<h1><?php esc_html_e( 'Settings', 'kenvo-calendar-booking' ); ?></h1>
 			<hr class="wp-header-end">
-			<?php settings_errors(); ?>
+			<?php self::saved_message(); ?>
 
-			<nav class="nav-tab-wrapper" data-kenvo-tabs aria-label="<?php esc_attr_e( 'Settings sections', 'kenvo-calendar-booking' ); ?>">
-				<?php foreach ( $tabs as $key => $label ) : ?>
-					<a href="<?php echo esc_url( self::settings_url( $key ) ); ?>" id="kenvo-cb-tab-<?php echo esc_attr( $key ); ?>" data-kenvo-tab="<?php echo esc_attr( $key ); ?>" class="nav-tab<?php echo $key === $current ? ' nav-tab-active' : ''; ?>"<?php echo $key === $current ? ' aria-current="page"' : ''; ?>><?php echo esc_html( $label ); ?></a>
-				<?php endforeach; ?>
-			</nav>
+			<div class="kenvo-cb-layout">
+				<nav class="kenvo-cb-nav" data-kenvo-tabs aria-label="<?php esc_attr_e( 'Settings sections', 'kenvo-calendar-booking' ); ?>">
+					<?php foreach ( $tabs as $key => $label ) : ?>
+						<a href="<?php echo esc_url( self::settings_url( $key ) ); ?>" id="kenvo-cb-tab-<?php echo esc_attr( $key ); ?>" data-kenvo-tab="<?php echo esc_attr( $key ); ?>" class="kenvo-cb-nav__item<?php echo $key === $current ? ' is-active' : ''; ?>"<?php echo $key === $current ? ' aria-current="page"' : ''; ?>>
+							<?php self::icon( $key ); ?>
+							<?php echo esc_html( $label ); ?>
+						</a>
+					<?php endforeach; ?>
+				</nav>
 
-			<form method="post" action="options.php" id="kenvo-cb-settings-form">
-				<?php settings_fields( 'kenvo_cb_settings_group' ); ?>
-				<?php foreach ( array_keys( $tabs ) as $key ) : ?>
-					<div class="kenvo-cb-panel" id="kenvo-cb-panel-<?php echo esc_attr( $key ); ?>"<?php echo $key === $current ? '' : ' hidden'; ?>>
-						<?php call_user_func( array( __CLASS__, 'tab_' . $key ), $s ); ?>
+				<?php // Autocomplete is off so that a reload never restores edits that would look saved. ?>
+				<form method="post" action="options.php" id="kenvo-cb-settings-form" class="kenvo-cb-form" autocomplete="off">
+					<?php settings_fields( 'kenvo_cb_settings_group' ); ?>
+					<div class="kenvo-cb-panels">
+						<?php foreach ( array_keys( $tabs ) as $key ) : ?>
+							<div class="kenvo-cb-panel" id="kenvo-cb-panel-<?php echo esc_attr( $key ); ?>"<?php echo $key === $current ? '' : ' hidden'; ?>>
+								<?php call_user_func( array( __CLASS__, 'tab_' . $key ), $s ); ?>
+							</div>
+						<?php endforeach; ?>
 					</div>
-				<?php endforeach; ?>
-				<?php submit_button(); ?>
-			</form>
+					<?php self::preview(); ?>
+					<div class="kenvo-cb-savebar">
+						<span class="kenvo-cb-savebar__text" role="status" data-kenvo-clean="<?php esc_attr_e( 'All changes saved', 'kenvo-calendar-booking' ); ?>" data-kenvo-dirty="<?php esc_attr_e( 'You have unsaved changes', 'kenvo-calendar-booking' ); ?>"></span>
+						<span class="spinner"></span>
+						<?php submit_button( '', 'primary', 'submit', false ); ?>
+					</div>
+				</form>
+			</div>
 
 			<?php // Outside the settings form, because forms cannot be nested. The Disconnect button points here. ?>
 			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" id="kenvo-cb-disconnect-form">
 				<input type="hidden" name="action" value="kenvo_cb_google_disconnect">
 				<?php wp_nonce_field( 'kenvo_cb_google_disconnect', '_wpnonce', false ); ?>
 			</form>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Toast after saving. Anything other than plain success is shown as a normal notice.
+	 */
+	private static function saved_message() {
+		$problems = wp_list_filter( get_settings_errors(), array( 'type' => 'success' ), 'NOT' );
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only shows a message.
+		if ( $problems || empty( $_GET['settings-updated'] ) ) {
+			settings_errors();
+			return;
+		}
+		?>
+		<div class="kenvo-cb-toast" data-kenvo-toast>
+			<?php self::icon( 'check' ); ?>
+			<?php esc_html_e( 'Settings saved.', 'kenvo-calendar-booking' ); ?>
 		</div>
 		<?php
 	}
@@ -322,37 +353,149 @@ class Kenvo_CB_Admin_Pages {
 	}
 
 	/**
+	 * Card heading with a one-line description.
+	 *
+	 * @param string $title       Title.
+	 * @param string $description Description.
+	 */
+	private static function card_head( $title, $description ) {
+		?>
+		<div class="kenvo-cb-card__head">
+			<h2><?php echo esc_html( $title ); ?></h2>
+			<p class="description"><?php echo esc_html( $description ); ?></p>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Open a field row: label and help on the left. Print the control, then call field_close().
+	 *
+	 * @param string $id    ID of the control. The help text gets the ID "{$id}-help".
+	 * @param string $label Label.
+	 * @param string $help  Optional. Help text.
+	 */
+	private static function field_open( $id, $label, $help = '' ) {
+		?>
+		<div class="kenvo-cb-field">
+			<div class="kenvo-cb-field__text">
+				<label for="<?php echo esc_attr( $id ); ?>" id="<?php echo esc_attr( $id ); ?>-label"><?php echo esc_html( $label ); ?></label>
+				<?php if ( $help ) : ?>
+					<p class="description" id="<?php echo esc_attr( $id ); ?>-help"><?php echo esc_html( $help ); ?></p>
+				<?php endif; ?>
+			</div>
+			<div class="kenvo-cb-field__control">
+		<?php
+	}
+
+	/**
+	 * Close a field row.
+	 */
+	private static function field_close() {
+		echo '</div></div>';
+	}
+
+	/**
+	 * Number input with a unit and +/- buttons. The buttons are for the mouse only, as the
+	 * arrow keys already do the same in a number input.
+	 *
+	 * @param string $key   Setting key.
+	 * @param string $id    Input ID.
+	 * @param int    $value Value.
+	 * @param string $unit  Unit.
+	 * @param int[]  $range Minimum, maximum and the step of the buttons.
+	 */
+	private static function number( $key, $id, $value, $unit, array $range ) {
+		list( $min, $max, $step ) = $range;
+		?>
+		<div class="kenvo-cb-number">
+			<button type="button" tabindex="-1" aria-hidden="true" data-kenvo-step="<?php echo esc_attr( -$step ); ?>">−</button>
+			<input type="number" id="<?php echo esc_attr( $id ); ?>" name="<?php echo esc_attr( self::name( $key ) ); ?>" value="<?php echo esc_attr( $value ); ?>" min="<?php echo esc_attr( $min ); ?>" max="<?php echo esc_attr( $max ); ?>" required aria-describedby="<?php echo esc_attr( $id ); ?>-unit <?php echo esc_attr( $id ); ?>-help">
+			<span class="kenvo-cb-number__unit" id="<?php echo esc_attr( $id ); ?>-unit"><?php echo esc_html( $unit ); ?></span>
+			<button type="button" tabindex="-1" aria-hidden="true" data-kenvo-step="<?php echo esc_attr( $step ); ?>">+</button>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Checkbox shown as a switch, with its label and help.
+	 *
+	 * @param string $key   Setting key.
+	 * @param bool   $on    Whether it is on.
+	 * @param string $label Label.
+	 * @param string $help  Optional. Help text.
+	 */
+	private static function toggle( $key, $on, $label, $help = '' ) {
+		$id = 'kenvo-cb-' . str_replace( '_', '-', $key );
+		?>
+		<div class="kenvo-cb-toggle">
+			<div>
+				<label for="<?php echo esc_attr( $id ); ?>"><?php echo esc_html( $label ); ?></label>
+				<?php if ( $help ) : ?>
+					<p class="description" id="<?php echo esc_attr( $id ); ?>-help"><?php echo esc_html( $help ); ?></p>
+				<?php endif; ?>
+			</div>
+			<input type="checkbox" role="switch" class="kenvo-cb-switch" id="<?php echo esc_attr( $id ); ?>" name="<?php echo esc_attr( self::name( $key ) ); ?>" value="1" aria-checked="<?php echo $on ? 'true' : 'false'; ?>"<?php echo $help ? ' aria-describedby="' . esc_attr( $id ) . '-help"' : ''; ?> <?php checked( (bool) $on ); ?>>
+		</div>
+		<?php
+	}
+
+	/**
 	 * General tab: booking rules.
 	 *
 	 * @param array $s Settings.
 	 */
 	private static function tab_general( array $s ) {
-		$fields = array(
-			'slot_duration' => array( 'duration', __( 'Meeting length', 'kenvo-calendar-booking' ), __( 'minutes', 'kenvo-calendar-booking' ), 5, 480, 5, __( 'How long each booking lasts.', 'kenvo-calendar-booking' ) ),
-			'buffer'        => array( 'buffer', __( 'Buffer between meetings', 'kenvo-calendar-booking' ), __( 'minutes', 'kenvo-calendar-booking' ), 0, 240, 5, __( 'Free time kept before and after every booking.', 'kenvo-calendar-booking' ) ),
-			'min_notice'    => array( 'notice', __( 'Minimum notice', 'kenvo-calendar-booking' ), __( 'hours', 'kenvo-calendar-booking' ), 0, 720, 1, __( 'Visitors cannot book a time that starts sooner than this.', 'kenvo-calendar-booking' ) ),
-			'max_days'      => array( 'max', __( 'Booking window', 'kenvo-calendar-booking' ), __( 'days ahead', 'kenvo-calendar-booking' ), 1, 365, 1, __( 'How far into the future visitors can book.', 'kenvo-calendar-booking' ) ),
-		);
+		$lengths = array( 15, 30, 45, 60 );
+		$length  = (int) $s['slot_duration'];
+		$custom  = ! in_array( $length, $lengths, true );
 		?>
-		<h2><?php esc_html_e( 'Booking rules', 'kenvo-calendar-booking' ); ?></h2>
-		<table class="form-table" role="presentation">
-			<?php foreach ( $fields as $key => list( $id, $label, $unit, $min, $max, $step, $help ) ) : ?>
-				<tr>
-					<th scope="row"><label for="kenvo-cb-<?php echo esc_attr( $id ); ?>"><?php echo esc_html( $label ); ?></label></th>
-					<td>
-						<input type="number" class="small-text" id="kenvo-cb-<?php echo esc_attr( $id ); ?>" name="<?php echo esc_attr( self::name( $key ) ); ?>" value="<?php echo esc_attr( $s[ $key ] ); ?>" min="<?php echo esc_attr( $min ); ?>" max="<?php echo esc_attr( $max ); ?>" step="<?php echo esc_attr( $step ); ?>" aria-describedby="kenvo-cb-<?php echo esc_attr( $id ); ?>-help">
-						<?php echo esc_html( $unit ); ?>
-						<p class="description" id="kenvo-cb-<?php echo esc_attr( $id ); ?>-help"><?php echo esc_html( $help ); ?></p>
-					</td>
-				</tr>
-			<?php endforeach; ?>
-		</table>
+		<section class="kenvo-cb-card">
+			<?php
+			self::card_head( __( 'Booking rules', 'kenvo-calendar-booking' ), __( 'How long meetings are, and how early or late people can book.', 'kenvo-calendar-booking' ) );
+			self::field_open( 'kenvo-cb-duration', __( 'Meeting length', 'kenvo-calendar-booking' ), __( 'How long each booking lasts.', 'kenvo-calendar-booking' ) );
+			?>
+			<div class="kenvo-cb-length<?php echo $custom ? ' is-custom' : ''; ?>" data-kenvo-length>
+				<?php // The number input below is the setting; these buttons only fill it in. ?>
+				<div class="kenvo-cb-segments" role="radiogroup" aria-labelledby="kenvo-cb-duration-label" aria-describedby="kenvo-cb-duration-help">
+					<?php foreach ( $lengths as $minutes ) : ?>
+						<label>
+							<input type="radio" name="kenvo_cb_length" value="<?php echo esc_attr( $minutes ); ?>" <?php checked( $length, $minutes ); ?>>
+							<span>
+								<?php echo esc_html( number_format_i18n( $minutes ) ); ?>
+								<span class="screen-reader-text"><?php esc_html_e( 'minutes', 'kenvo-calendar-booking' ); ?></span>
+							</span>
+						</label>
+					<?php endforeach; ?>
+					<label>
+						<input type="radio" name="kenvo_cb_length" value="custom" <?php checked( $custom ); ?>>
+						<span><?php esc_html_e( 'Custom', 'kenvo-calendar-booking' ); ?></span>
+					</label>
+				</div>
+				<?php self::number( 'slot_duration', 'kenvo-cb-duration', $length, __( 'min', 'kenvo-calendar-booking' ), array( 5, 480, 5 ) ); ?>
+			</div>
+			<?php
+			self::field_close();
 
-		<div class="kenvo-cb-card">
-			<h3><?php esc_html_e( 'Add the booking calendar to a page', 'kenvo-calendar-booking' ); ?></h3>
-			<p><?php esc_html_e( 'In the block editor, add the "Kenvo Booking Calendar" block. In other editors, use the shortcode:', 'kenvo-calendar-booking' ); ?></p>
-			<?php self::copy_field( 'kenvo-cb-shortcode', __( 'Shortcode', 'kenvo-calendar-booking' ), '[kenvo_booking title="Book a call"]' ); ?>
-		</div>
+			self::field_open( 'kenvo-cb-buffer', __( 'Buffer between meetings', 'kenvo-calendar-booking' ), __( 'Free time kept before and after every booking.', 'kenvo-calendar-booking' ) );
+			self::number( 'buffer', 'kenvo-cb-buffer', $s['buffer'], __( 'min', 'kenvo-calendar-booking' ), array( 0, 240, 5 ) );
+			self::field_close();
+
+			self::field_open( 'kenvo-cb-notice', __( 'Minimum notice', 'kenvo-calendar-booking' ), __( 'Visitors cannot book a time that starts sooner than this.', 'kenvo-calendar-booking' ) );
+			self::number( 'min_notice', 'kenvo-cb-notice', $s['min_notice'], __( 'hours', 'kenvo-calendar-booking' ), array( 0, 720, 1 ) );
+			self::field_close();
+
+			self::field_open( 'kenvo-cb-max', __( 'Booking window', 'kenvo-calendar-booking' ), __( 'How many days ahead visitors can book.', 'kenvo-calendar-booking' ) );
+			self::number( 'max_days', 'kenvo-cb-max', $s['max_days'], __( 'days', 'kenvo-calendar-booking' ), array( 1, 365, 1 ) );
+			self::field_close();
+			?>
+		</section>
+
+		<section class="kenvo-cb-card">
+			<?php
+			self::card_head( __( 'Add the booking calendar to a page', 'kenvo-calendar-booking' ), __( 'In the block editor, add the "Kenvo Booking Calendar" block. In other editors, use the shortcode:', 'kenvo-calendar-booking' ) );
+			self::copy_field( 'kenvo-cb-shortcode', __( 'Shortcode', 'kenvo-calendar-booking' ), '[kenvo_booking title="Book a call"]' );
+			?>
+		</section>
 		<?php
 	}
 
@@ -362,6 +505,8 @@ class Kenvo_CB_Admin_Pages {
 	 * @param array $s Settings.
 	 */
 	private static function tab_availability( array $s ) {
+		global $wp_locale;
+
 		$days  = array(
 			__( 'Sunday', 'kenvo-calendar-booking' ),
 			__( 'Monday', 'kenvo-calendar-booking' ),
@@ -372,55 +517,71 @@ class Kenvo_CB_Admin_Pages {
 			__( 'Saturday', 'kenvo-calendar-booking' ),
 		);
 		$first = (int) get_option( 'start_of_week', 1 );
+		$order = array();
+		for ( $i = 0; $i < 7; $i++ ) {
+			$order[] = ( $first + $i ) % 7;
+		}
 		?>
-		<h2><?php esc_html_e( 'Weekly hours', 'kenvo-calendar-booking' ); ?></h2>
-		<p class="description">
-			<?php
-			printf(
-				/* translators: 1: timezone name, 2: link to General Settings */
-				esc_html__( 'Hours use the site timezone (%1$s). Change it in %2$s.', 'kenvo-calendar-booking' ),
-				'<strong>' . esc_html( wp_timezone_string() ) . '</strong>',
-				'<a href="' . esc_url( admin_url( 'options-general.php' ) ) . '">' . esc_html__( 'Settings → General', 'kenvo-calendar-booking' ) . '</a>'
-			);
-			?>
-		</p>
-		<div class="kenvo-cb-hours" data-kenvo-invalid="<?php esc_attr_e( 'The end time must be after the start time.', 'kenvo-calendar-booking' ); ?>">
-			<?php for ( $i = 0; $i < 7; $i++ ) : ?>
-				<?php
-				$d    = ( $first + $i ) % 7;
-				$row  = $s['weekly_hours'][ $d ];
-				$base = self::name( 'weekly_hours' ) . '[' . $d . ']';
-				?>
-				<div class="kenvo-cb-hours__row" data-kenvo-day="<?php echo esc_attr( $d ); ?>">
-					<label class="kenvo-cb-switch">
-						<input type="checkbox" data-kenvo-day-toggle name="<?php echo esc_attr( $base ); ?>[enabled]" value="1" <?php checked( $row['enabled'] ); ?>>
-						<span class="kenvo-cb-switch__track" aria-hidden="true"></span>
-						<?php echo esc_html( $days[ $d ] ); ?>
-					</label>
-					<div class="kenvo-cb-hours__times">
-						<?php /* translators: %s: day of the week */ ?>
-						<input type="time" data-kenvo-start aria-label="<?php echo esc_attr( sprintf( __( '%s start time', 'kenvo-calendar-booking' ), $days[ $d ] ) ); ?>" name="<?php echo esc_attr( $base ); ?>[start]" value="<?php echo esc_attr( $row['start'] ); ?>">
-						<span aria-hidden="true">–</span>
-						<?php /* translators: %s: day of the week */ ?>
-						<input type="time" data-kenvo-end aria-label="<?php echo esc_attr( sprintf( __( '%s end time', 'kenvo-calendar-booking' ), $days[ $d ] ) ); ?>" name="<?php echo esc_attr( $base ); ?>[end]" value="<?php echo esc_attr( $row['end'] ); ?>">
-						<button type="button" class="button-link" data-kenvo-copy-hours>
-							<?php esc_html_e( 'Copy to all weekdays', 'kenvo-calendar-booking' ); ?>
-							<span class="screen-reader-text">(<?php echo esc_html( $days[ $d ] ); ?>)</span>
-						</button>
+		<section class="kenvo-cb-card">
+			<?php self::card_head( __( 'Weekly hours', 'kenvo-calendar-booking' ), __( 'The days and times when people can book you.', 'kenvo-calendar-booking' ) ); ?>
+
+			<?php // Drawn by the script. The rows below hold the same information as text. ?>
+			<?php /* translators: %s: number of open hours in a day, such as 7.5. "h" stands for hours. */ ?>
+			<div class="kenvo-cb-week" aria-hidden="true" data-kenvo-hours-label="<?php esc_attr_e( '%s h', 'kenvo-calendar-booking' ); ?>">
+				<?php foreach ( $order as $d ) : ?>
+					<div data-kenvo-week="<?php echo esc_attr( $d ); ?>">
+						<span class="kenvo-cb-week__hours"></span>
+						<span class="kenvo-cb-week__track"><span></span></span>
+						<span><?php echo esc_html( $wp_locale->get_weekday_abbrev( $wp_locale->get_weekday( $d ) ) ); ?></span>
 					</div>
-					<span class="kenvo-cb-hours__closed description"><?php esc_html_e( 'Not available', 'kenvo-calendar-booking' ); ?></span>
-				</div>
-			<?php endfor; ?>
-		</div>
-		<p class="description">
-			<?php
-			printf(
-				/* translators: %s: link to the Days Off screen */
-				esc_html__( 'Taking a holiday? Add single dates under %s.', 'kenvo-calendar-booking' ),
-				'<a href="' . esc_url( admin_url( 'admin.php?page=kenvo-cb-days-off' ) ) . '">' . esc_html__( 'Days Off', 'kenvo-calendar-booking' ) . '</a>'
-			);
-			?>
-		</p>
+				<?php endforeach; ?>
+			</div>
+
+			<div class="kenvo-cb-hours" data-kenvo-invalid="<?php esc_attr_e( 'The end time must be after the start time.', 'kenvo-calendar-booking' ); ?>" data-kenvo-copied="<?php esc_attr_e( 'Hours copied.', 'kenvo-calendar-booking' ); ?>">
+				<?php foreach ( $order as $d ) : ?>
+					<?php
+					$row  = $s['weekly_hours'][ $d ];
+					$base = self::name( 'weekly_hours' ) . '[' . $d . ']';
+					$id   = 'kenvo-cb-day-' . $d;
+					?>
+					<div class="kenvo-cb-hours__row<?php echo $row['enabled'] ? '' : ' is-off'; ?>" data-kenvo-day="<?php echo esc_attr( $d ); ?>" role="group" aria-label="<?php echo esc_attr( $days[ $d ] ); ?>">
+						<div class="kenvo-cb-hours__day">
+							<input type="checkbox" role="switch" class="kenvo-cb-switch" id="<?php echo esc_attr( $id ); ?>" data-kenvo-day-toggle name="<?php echo esc_attr( $base ); ?>[enabled]" value="1" aria-checked="<?php echo $row['enabled'] ? 'true' : 'false'; ?>" <?php checked( (bool) $row['enabled'] ); ?>>
+							<label for="<?php echo esc_attr( $id ); ?>"><?php echo esc_html( $days[ $d ] ); ?></label>
+						</div>
+						<div class="kenvo-cb-hours__times">
+							<?php /* translators: %s: day of the week */ ?>
+							<input type="time" data-kenvo-start aria-label="<?php echo esc_attr( sprintf( __( '%s start time', 'kenvo-calendar-booking' ), $days[ $d ] ) ); ?>" name="<?php echo esc_attr( $base ); ?>[start]" value="<?php echo esc_attr( $row['start'] ); ?>">
+							<span aria-hidden="true">–</span>
+							<?php /* translators: %s: day of the week */ ?>
+							<input type="time" data-kenvo-end aria-label="<?php echo esc_attr( sprintf( __( '%s end time', 'kenvo-calendar-booking' ), $days[ $d ] ) ); ?>" name="<?php echo esc_attr( $base ); ?>[end]" value="<?php echo esc_attr( $row['end'] ); ?>">
+							<span class="kenvo-cb-hours__copy">
+								<button type="button" data-kenvo-copy-hours="weekdays"><?php esc_html_e( 'Copy to weekdays', 'kenvo-calendar-booking' ); ?></button>
+								<button type="button" data-kenvo-copy-hours="all"><?php esc_html_e( 'Copy to all', 'kenvo-calendar-booking' ); ?></button>
+							</span>
+						</div>
+						<span class="kenvo-cb-hours__closed"><?php esc_html_e( 'Unavailable', 'kenvo-calendar-booking' ); ?></span>
+					</div>
+				<?php endforeach; ?>
+			</div>
+
+			<p class="description">
+				<?php
+				printf(
+					/* translators: 1: timezone name, 2: link to General Settings */
+					esc_html__( 'Hours use the site timezone (%1$s). Change it in %2$s.', 'kenvo-calendar-booking' ),
+					'<strong>' . esc_html( wp_timezone_string() ) . '</strong>',
+					'<a href="' . esc_url( admin_url( 'options-general.php' ) ) . '">' . esc_html__( 'Settings → General', 'kenvo-calendar-booking' ) . '</a>'
+				);
+				echo ' ';
+				printf(
+					/* translators: %s: link to the Days Off screen */
+					esc_html__( 'Taking a holiday? Add single dates under %s.', 'kenvo-calendar-booking' ),
+					'<a href="' . esc_url( admin_url( 'admin.php?page=kenvo-cb-days-off' ) ) . '">' . esc_html__( 'Days Off', 'kenvo-calendar-booking' ) . '</a>'
+				);
+				?>
+			</p>
+		</section>
 		<?php
 	}
 
@@ -431,23 +592,27 @@ class Kenvo_CB_Admin_Pages {
 	 */
 	private static function tab_notifications( array $s ) {
 		?>
-		<h2><?php esc_html_e( 'Notifications', 'kenvo-calendar-booking' ); ?></h2>
-		<table class="form-table" role="presentation">
-			<tr>
-				<th scope="row"><label for="kenvo-cb-email"><?php esc_html_e( 'Send new bookings to', 'kenvo-calendar-booking' ); ?></label></th>
-				<td>
-					<input type="email" id="kenvo-cb-email" name="<?php echo esc_attr( self::name( 'notify_email' ) ); ?>" value="<?php echo esc_attr( $s['notify_email'] ); ?>" class="regular-text" aria-describedby="kenvo-cb-email-help">
-					<p class="description" id="kenvo-cb-email-help"><?php esc_html_e( 'You get an email here for each new booking and when a visitor cancels. Visitors always get their own confirmation.', 'kenvo-calendar-booking' ); ?></p>
-				</td>
-			</tr>
-			<tr>
-				<th scope="row"><label for="kenvo-cb-title"><?php esc_html_e( 'Event title', 'kenvo-calendar-booking' ); ?></label></th>
-				<td>
-					<input type="text" id="kenvo-cb-title" name="<?php echo esc_attr( self::name( 'event_title' ) ); ?>" value="<?php echo esc_attr( $s['event_title'] ); ?>" class="regular-text" aria-describedby="kenvo-cb-title-help">
-					<p class="description" id="kenvo-cb-title-help"><?php esc_html_e( 'Used for Google Calendar events. {name} is replaced with the visitor\'s name.', 'kenvo-calendar-booking' ); ?></p>
-				</td>
-			</tr>
-		</table>
+		<section class="kenvo-cb-card">
+			<?php
+			self::card_head( __( 'Notifications', 'kenvo-calendar-booking' ), __( 'Visitors always get their own confirmation email.', 'kenvo-calendar-booking' ) );
+			self::field_open( 'kenvo-cb-email', __( 'Send new bookings to', 'kenvo-calendar-booking' ), __( 'You get an email here for each new booking and when a visitor cancels.', 'kenvo-calendar-booking' ) );
+			?>
+			<div class="kenvo-cb-affix">
+				<?php self::icon( 'email' ); ?>
+				<input type="email" id="kenvo-cb-email" name="<?php echo esc_attr( self::name( 'notify_email' ) ); ?>" value="<?php echo esc_attr( $s['notify_email'] ); ?>" aria-describedby="kenvo-cb-email-help">
+			</div>
+			<?php
+			self::field_close();
+			self::field_open( 'kenvo-cb-title', __( 'Event title', 'kenvo-calendar-booking' ), __( 'Used for Google Calendar events. {name} is replaced with the visitor\'s name.', 'kenvo-calendar-booking' ) );
+			?>
+			<input type="text" id="kenvo-cb-title" name="<?php echo esc_attr( self::name( 'event_title' ) ); ?>" value="<?php echo esc_attr( $s['event_title'] ); ?>" aria-describedby="kenvo-cb-title-help">
+			<button type="button" class="kenvo-cb-chip" data-kenvo-token="{name}" data-kenvo-target="kenvo-cb-title">
+				<span aria-hidden="true">+</span>
+				<span class="screen-reader-text"><?php esc_html_e( 'Insert', 'kenvo-calendar-booking' ); ?></span>
+				<code>{name}</code>
+			</button>
+			<?php self::field_close(); ?>
+		</section>
 		<?php
 	}
 
@@ -457,72 +622,65 @@ class Kenvo_CB_Admin_Pages {
 	 * @param array $s Settings.
 	 */
 	private static function tab_google( array $s ) {
-		$connected = Kenvo_CB_Google_Calendar::is_connected();
-		$options   = array(
-			'google_check_busy'      => array( __( 'Hide times when I am busy in Google Calendar', 'kenvo-calendar-booking' ), '' ),
-			'google_sync_days_off'   => array( __( 'Add days off to Google Calendar as all-day events', 'kenvo-calendar-booking' ), '' ),
-			'google_invite_attendee' => array( __( 'Add the visitor as a guest (Google emails them an invitation)', 'kenvo-calendar-booking' ), __( 'When this is off, visitors get a calendar file with their confirmation email instead.', 'kenvo-calendar-booking' ) ),
-			'google_meet'            => array( __( 'Add a Google Meet link', 'kenvo-calendar-booking' ), __( 'Each booking gets its own video call link.', 'kenvo-calendar-booking' ) ),
-		);
-		self::google_status( $connected, $s['google_calendar_id'] );
+		self::google_status( Kenvo_CB_Google_Calendar::is_connected(), $s['google_calendar_id'] );
 		?>
-		<h2><?php esc_html_e( 'Sync options', 'kenvo-calendar-booking' ); ?></h2>
-		<fieldset class="kenvo-cb-options">
-			<legend class="screen-reader-text"><?php esc_html_e( 'Sync options', 'kenvo-calendar-booking' ); ?></legend>
-			<?php foreach ( $options as $key => list( $label, $help ) ) : ?>
-				<label class="kenvo-cb-switch">
-					<input type="checkbox" name="<?php echo esc_attr( self::name( $key ) ); ?>" value="1" <?php checked( $s[ $key ] ); ?>>
-					<span class="kenvo-cb-switch__track" aria-hidden="true"></span>
-					<span>
-						<?php echo esc_html( $label ); ?>
-						<?php if ( $help ) : ?>
-							<span class="description"><?php echo esc_html( $help ); ?></span>
-						<?php endif; ?>
-					</span>
-				</label>
-			<?php endforeach; ?>
-		</fieldset>
+		<section class="kenvo-cb-card">
+			<?php self::card_head( __( 'Setup guide', 'kenvo-calendar-booking' ), __( 'You only need to do this once.', 'kenvo-calendar-booking' ) ); ?>
+			<ol class="kenvo-cb-steps">
+				<li>
+					<strong><?php esc_html_e( 'Create a Google Cloud project', 'kenvo-calendar-booking' ); ?></strong>
+					<p>
+						<?php
+						printf(
+							/* translators: %s: link to Google Cloud Console */
+							esc_html__( 'In the %s, create a project and enable the Google Calendar API.', 'kenvo-calendar-booking' ),
+							'<a href="https://console.cloud.google.com/" target="_blank" rel="noopener noreferrer">' . esc_html__( 'Google Cloud Console', 'kenvo-calendar-booking' ) . '</a>'
+						);
+						?>
+					</p>
+				</li>
+				<li>
+					<strong><?php esc_html_e( 'Create an OAuth client', 'kenvo-calendar-booking' ); ?></strong>
+					<p><?php esc_html_e( 'Set up the OAuth consent screen, then create an OAuth client ID of type "Web application". Paste this address under Authorized redirect URIs:', 'kenvo-calendar-booking' ); ?></p>
+					<?php self::copy_field( 'kenvo-cb-redirect', __( 'Authorized redirect URI', 'kenvo-calendar-booking' ), Kenvo_CB_Google_Calendar::redirect_uri() ); ?>
+				</li>
+				<li>
+					<strong><?php esc_html_e( 'Paste your client details and save', 'kenvo-calendar-booking' ); ?></strong>
+					<p><?php esc_html_e( 'Copy the Client ID and Client Secret from Google into the fields below.', 'kenvo-calendar-booking' ); ?></p>
+				</li>
+				<li>
+					<strong><?php esc_html_e( 'Connect your account', 'kenvo-calendar-booking' ); ?></strong>
+					<p><?php esc_html_e( 'After saving, click "Connect Google Calendar" at the top of this tab and approve access.', 'kenvo-calendar-booking' ); ?></p>
+				</li>
+			</ol>
+		</section>
 
-		<h2><?php esc_html_e( 'Setup guide', 'kenvo-calendar-booking' ); ?></h2>
-		<ol class="kenvo-cb-steps">
-			<li>
-				<strong><?php esc_html_e( 'Create a Google Cloud project', 'kenvo-calendar-booking' ); ?></strong>
-				<p>
-					<?php
-					printf(
-						/* translators: %s: link to Google Cloud Console */
-						esc_html__( 'In the %s, create a project and enable the Google Calendar API.', 'kenvo-calendar-booking' ),
-						'<a href="https://console.cloud.google.com/" target="_blank" rel="noopener noreferrer">' . esc_html__( 'Google Cloud Console', 'kenvo-calendar-booking' ) . '</a>'
-					);
-					?>
-				</p>
-			</li>
-			<li>
-				<strong><?php esc_html_e( 'Create an OAuth client', 'kenvo-calendar-booking' ); ?></strong>
-				<p><?php esc_html_e( 'Set up the OAuth consent screen, then create an OAuth client ID of type "Web application". Paste this address under Authorized redirect URIs:', 'kenvo-calendar-booking' ); ?></p>
-				<?php self::copy_field( 'kenvo-cb-redirect', __( 'Authorized redirect URI', 'kenvo-calendar-booking' ), Kenvo_CB_Google_Calendar::redirect_uri() ); ?>
-			</li>
-			<li>
-				<strong><?php esc_html_e( 'Paste your client details and save', 'kenvo-calendar-booking' ); ?></strong>
-				<p>
-					<label for="kenvo-cb-client-id"><?php esc_html_e( 'Client ID', 'kenvo-calendar-booking' ); ?></label>
-					<input type="text" id="kenvo-cb-client-id" name="<?php echo esc_attr( self::name( 'google_client_id' ) ); ?>" value="<?php echo esc_attr( $s['google_client_id'] ); ?>" class="code" autocomplete="off">
-				</p>
-				<p>
-					<label for="kenvo-cb-client-secret"><?php esc_html_e( 'Client Secret', 'kenvo-calendar-booking' ); ?></label>
-					<input type="password" id="kenvo-cb-client-secret" name="<?php echo esc_attr( self::name( 'google_client_secret' ) ); ?>" value="" class="code" autocomplete="new-password" placeholder="<?php echo $s['google_client_secret'] ? esc_attr__( 'Saved – leave blank to keep', 'kenvo-calendar-booking' ) : ''; ?>">
-				</p>
-				<p>
-					<label for="kenvo-cb-calendar"><?php esc_html_e( 'Calendar ID', 'kenvo-calendar-booking' ); ?></label>
-					<input type="text" id="kenvo-cb-calendar" name="<?php echo esc_attr( self::name( 'google_calendar_id' ) ); ?>" value="<?php echo esc_attr( $s['google_calendar_id'] ); ?>" class="code" aria-describedby="kenvo-cb-calendar-help">
-					<span class="description" id="kenvo-cb-calendar-help"><?php esc_html_e( 'Use "primary" for your main calendar, or a calendar ID from its Google Calendar settings.', 'kenvo-calendar-booking' ); ?></span>
-				</p>
-			</li>
-			<li>
-				<strong><?php esc_html_e( 'Connect your account', 'kenvo-calendar-booking' ); ?></strong>
-				<p><?php esc_html_e( 'After saving, click "Connect Google Calendar" at the top of this tab and approve access.', 'kenvo-calendar-booking' ); ?></p>
-			</li>
-		</ol>
+		<section class="kenvo-cb-card">
+			<?php
+			self::card_head( __( 'Connection details', 'kenvo-calendar-booking' ), __( 'From your OAuth client in the Google Cloud Console.', 'kenvo-calendar-booking' ) );
+			self::field_open( 'kenvo-cb-client-id', __( 'Client ID', 'kenvo-calendar-booking' ) );
+			?>
+			<input type="text" id="kenvo-cb-client-id" name="<?php echo esc_attr( self::name( 'google_client_id' ) ); ?>" value="<?php echo esc_attr( $s['google_client_id'] ); ?>" class="code" autocomplete="off">
+			<?php
+			self::field_close();
+			self::field_open( 'kenvo-cb-client-secret', __( 'Client Secret', 'kenvo-calendar-booking' ) );
+			?>
+			<input type="password" id="kenvo-cb-client-secret" name="<?php echo esc_attr( self::name( 'google_client_secret' ) ); ?>" value="" class="code" autocomplete="new-password" placeholder="<?php echo $s['google_client_secret'] ? esc_attr__( 'Saved – leave blank to keep', 'kenvo-calendar-booking' ) : ''; ?>">
+			<?php
+			self::field_close();
+			self::field_open( 'kenvo-cb-calendar', __( 'Calendar ID', 'kenvo-calendar-booking' ), __( 'Use "primary" for your main calendar, or a calendar ID from its Google Calendar settings.', 'kenvo-calendar-booking' ) );
+			?>
+			<input type="text" id="kenvo-cb-calendar" name="<?php echo esc_attr( self::name( 'google_calendar_id' ) ); ?>" value="<?php echo esc_attr( $s['google_calendar_id'] ); ?>" class="code" aria-describedby="kenvo-cb-calendar-help">
+			<?php self::field_close(); ?>
+
+			<h3><?php esc_html_e( 'Sync options', 'kenvo-calendar-booking' ); ?></h3>
+			<?php
+			self::toggle( 'google_check_busy', $s['google_check_busy'], __( 'Hide times when I am busy in Google Calendar', 'kenvo-calendar-booking' ) );
+			self::toggle( 'google_sync_days_off', $s['google_sync_days_off'], __( 'Add days off to Google Calendar as all-day events', 'kenvo-calendar-booking' ) );
+			self::toggle( 'google_invite_attendee', $s['google_invite_attendee'], __( 'Add the visitor as a guest (Google emails them an invitation)', 'kenvo-calendar-booking' ), __( 'When this is off, visitors get a calendar file with their confirmation email instead.', 'kenvo-calendar-booking' ) );
+			self::toggle( 'google_meet', $s['google_meet'], __( 'Add a Google Meet link', 'kenvo-calendar-booking' ), __( 'Each booking gets its own video call link.', 'kenvo-calendar-booking' ) );
+			?>
+		</section>
 		<?php
 	}
 
@@ -534,27 +692,27 @@ class Kenvo_CB_Admin_Pages {
 	 */
 	private static function google_status( $connected, $calendar_id ) {
 		?>
-		<div class="kenvo-cb-card kenvo-cb-google">
+		<section class="kenvo-cb-card kenvo-cb-google">
 			<span class="kenvo-cb-dot<?php echo $connected ? ' is-on' : ''; ?>" aria-hidden="true"></span>
 			<div>
-				<strong><?php echo $connected ? esc_html__( 'Connected', 'kenvo-calendar-booking' ) : esc_html__( 'Not connected', 'kenvo-calendar-booking' ); ?></strong>
-				<?php if ( $connected ) : ?>
-					<span class="description">
+				<h2><?php echo $connected ? esc_html__( 'Connected', 'kenvo-calendar-booking' ) : esc_html__( 'Not connected', 'kenvo-calendar-booking' ); ?></h2>
+				<p class="description">
+					<?php if ( $connected ) : ?>
 						<?php esc_html_e( 'Calendar:', 'kenvo-calendar-booking' ); ?>
 						<code><?php echo esc_html( $calendar_id ); ?></code>
-					</span>
-				<?php elseif ( Kenvo_CB_Google_Calendar::has_credentials() ) : ?>
-					<span class="description"><?php esc_html_e( 'Your client details are saved. Connect your account to finish.', 'kenvo-calendar-booking' ); ?></span>
-				<?php else : ?>
-					<span class="description"><?php esc_html_e( 'Optional. Follow the setup guide below to connect your account.', 'kenvo-calendar-booking' ); ?></span>
-				<?php endif; ?>
+					<?php elseif ( Kenvo_CB_Google_Calendar::has_credentials() ) : ?>
+						<?php esc_html_e( 'Your client details are saved. Connect your account to finish.', 'kenvo-calendar-booking' ); ?>
+					<?php else : ?>
+						<?php esc_html_e( 'Optional. Follow the setup guide below to connect your account.', 'kenvo-calendar-booking' ); ?>
+					<?php endif; ?>
+				</p>
 			</div>
 			<?php if ( $connected ) : ?>
 				<button type="submit" class="button" form="kenvo-cb-disconnect-form"><?php esc_html_e( 'Disconnect', 'kenvo-calendar-booking' ); ?></button>
 			<?php elseif ( Kenvo_CB_Google_Calendar::has_credentials() ) : ?>
 				<a class="button button-primary" href="<?php echo esc_url( Kenvo_CB_Google_Calendar::get_auth_url() ); ?>"><?php esc_html_e( 'Connect Google Calendar', 'kenvo-calendar-booking' ); ?></a>
 			<?php endif; ?>
-		</div>
+		</section>
 		<?php
 	}
 
@@ -565,18 +723,43 @@ class Kenvo_CB_Admin_Pages {
 	 */
 	private static function tab_advanced( array $s ) {
 		?>
-		<h2><?php esc_html_e( 'Uninstall', 'kenvo-calendar-booking' ); ?></h2>
-		<fieldset class="kenvo-cb-options">
-			<legend class="screen-reader-text"><?php esc_html_e( 'Uninstall', 'kenvo-calendar-booking' ); ?></legend>
-			<label class="kenvo-cb-switch">
-				<input type="checkbox" name="<?php echo esc_attr( self::name( 'delete_data' ) ); ?>" value="1" <?php checked( $s['delete_data'] ); ?>>
-				<span class="kenvo-cb-switch__track" aria-hidden="true"></span>
-				<span>
-					<?php esc_html_e( 'Delete all bookings, days off and settings when the plugin is deleted', 'kenvo-calendar-booking' ); ?>
-					<span class="description"><?php esc_html_e( 'This cannot be undone. Deactivating the plugin never deletes anything.', 'kenvo-calendar-booking' ); ?></span>
+		<section class="kenvo-cb-card is-danger">
+			<?php
+			self::card_head( __( 'Danger zone', 'kenvo-calendar-booking' ), __( 'This cannot be undone. Deactivating the plugin never deletes anything.', 'kenvo-calendar-booking' ) );
+			self::toggle( 'delete_data', $s['delete_data'], __( 'Delete all data on uninstall', 'kenvo-calendar-booking' ), __( 'Removes all bookings, days off, meeting types and settings when the plugin is deleted.', 'kenvo-calendar-booking' ) );
+			?>
+		</section>
+		<?php
+	}
+
+	/**
+	 * Small picture of the booking widget beside the General and Availability tabs. Filled in
+	 * by the script from the form, so it shows unsaved changes too.
+	 */
+	private static function preview() {
+		?>
+		<aside class="kenvo-cb-card kenvo-cb-preview" data-kenvo-preview="general availability" data-kenvo-week-start="<?php echo esc_attr( (int) get_option( 'start_of_week', 1 ) ); ?>" hidden>
+			<?php self::card_head( __( 'Live preview', 'kenvo-calendar-booking' ), __( 'A simplified picture of your booking calendar.', 'kenvo-calendar-booking' ) ); ?>
+			<div class="kenvo-cb-mock" aria-hidden="true">
+				<strong><?php echo esc_html( Kenvo_CB_Meeting_Types::get_default()->name ); ?></strong>
+				<span class="kenvo-cb-mock__meta">
+					<?php self::icon( 'availability' ); ?>
+					<?php /* translators: %d: meeting length in minutes */ ?>
+					<span data-kenvo-mock-length="<?php esc_attr_e( '%d min', 'kenvo-calendar-booking' ); ?>"></span>
 				</span>
-			</label>
-		</fieldset>
+				<div class="kenvo-cb-mock__days"></div>
+				<div class="kenvo-cb-mock__times"></div>
+				<span class="kenvo-cb-mock__empty" hidden><?php esc_html_e( 'No times available', 'kenvo-calendar-booking' ); ?></span>
+			</div>
+			<div class="kenvo-cb-preview__color">
+				<?php // No name attribute: this is never saved. ?>
+				<input type="color" id="kenvo-cb-preview-color" value="#2563eb" aria-describedby="kenvo-cb-preview-color-help">
+				<div>
+					<label for="kenvo-cb-preview-color"><?php esc_html_e( 'Try an accent color', 'kenvo-calendar-booking' ); ?></label>
+					<p class="description" id="kenvo-cb-preview-color-help"><?php esc_html_e( 'Preview only. Set the real color in the block\'s settings.', 'kenvo-calendar-booking' ); ?></p>
+				</div>
+			</div>
+		</aside>
 		<?php
 	}
 
@@ -591,8 +774,27 @@ class Kenvo_CB_Admin_Pages {
 		?>
 		<div class="kenvo-cb-copy">
 			<input type="text" id="<?php echo esc_attr( $id ); ?>" class="code" readonly aria-label="<?php echo esc_attr( $label ); ?>" value="<?php echo esc_attr( $value ); ?>">
-			<button type="button" class="button" data-kenvo-copy="#<?php echo esc_attr( $id ); ?>" data-kenvo-copied="<?php esc_attr_e( 'Copied', 'kenvo-calendar-booking' ); ?>"><?php esc_html_e( 'Copy', 'kenvo-calendar-booking' ); ?></button>
+			<button type="button" class="button" data-kenvo-copy="#<?php echo esc_attr( $id ); ?>" data-kenvo-copied="<?php esc_attr_e( 'Copied!', 'kenvo-calendar-booking' ); ?>"><?php esc_html_e( 'Copy', 'kenvo-calendar-booking' ); ?></button>
 		</div>
 		<?php
+	}
+
+	/**
+	 * Print a decorative icon.
+	 *
+	 * @param string $name Icon name.
+	 */
+	private static function icon( $name ) {
+		// 24 x 24 stroke paths.
+		$paths = array(
+			'general'       => 'M4 7h9M19 7h1M4 17h1M11 17h9M16 4.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M8 14.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5',
+			'availability'  => 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 7v5l3 2',
+			'notifications' => 'M6 10a6 6 0 1 1 12 0c0 5 2 6 2 6H4s2-1 2-6M10 20h4',
+			'google'        => 'M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1M4 10h16M8 3v4M16 3v4',
+			'advanced'      => 'M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 4l-3 16',
+			'email'         => 'M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1M3.5 6.5L12 13l8.5-6.5',
+			'check'         => 'M5 12.5l4.5 4.5L19 7.5',
+		);
+		printf( '<svg class="kenvo-cb-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="%s"/></svg>', esc_attr( $paths[ $name ] ) );
 	}
 }
