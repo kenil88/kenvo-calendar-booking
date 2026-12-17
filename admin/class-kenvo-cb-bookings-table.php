@@ -53,7 +53,7 @@ class Kenvo_CB_Bookings_Table extends WP_List_Table {
 	 * @return array
 	 */
 	public function get_columns() {
-		return array(
+		$columns = array(
 			'when'    => __( 'When', 'kenvo-calendar-booking' ),
 			'name'    => __( 'Visitor', 'kenvo-calendar-booking' ),
 			'type'    => __( 'Meeting type', 'kenvo-calendar-booking' ),
@@ -62,6 +62,16 @@ class Kenvo_CB_Bookings_Table extends WP_List_Table {
 			'google'  => __( 'Google', 'kenvo-calendar-booking' ),
 			'meeting' => __( 'Meeting link', 'kenvo-calendar-booking' ),
 		);
+
+		/**
+		 * Filter the columns of the bookings list. Print added columns with the
+		 * kenvo_cb_bookings_column_content filter.
+		 *
+		 * @since 1.1.1
+		 *
+		 * @param string[] $columns Column key => label.
+		 */
+		return (array) apply_filters( 'kenvo_cb_bookings_columns', $columns );
 	}
 
 	/**
@@ -245,8 +255,13 @@ class Kenvo_CB_Bookings_Table extends WP_List_Table {
 	 * @return string
 	 */
 	protected function handle_row_actions( $item, $column_name, $primary ) {
-		if ( $column_name === $primary && 'cancelled' !== $item->status && strtotime( $item->start_utc . ' UTC' ) > time() ) {
-			$url = wp_nonce_url(
+		if ( $column_name !== $primary ) {
+			return parent::handle_row_actions( $item, $column_name, $primary );
+		}
+
+		$actions = array();
+		if ( 'cancelled' !== $item->status && strtotime( $item->start_utc . ' UTC' ) > time() ) {
+			$url               = wp_nonce_url(
 				add_query_arg(
 					array(
 						'action' => 'kenvo_cb_cancel_booking',
@@ -256,18 +271,24 @@ class Kenvo_CB_Bookings_Table extends WP_List_Table {
 				),
 				'kenvo_cb_cancel_booking_' . $item->id
 			);
-			return $this->row_actions(
-				array(
-					'cancel' => sprintf(
-						'<a href="%1$s" class="submitdelete" data-kenvo-confirm="%2$s">%3$s</a>',
-						esc_url( $url ),
-						esc_attr__( 'Cancel this booking and email the visitor?', 'kenvo-calendar-booking' ),
-						esc_html__( 'Cancel booking', 'kenvo-calendar-booking' )
-					),
-				)
+			$actions['cancel'] = sprintf(
+				'<a href="%1$s" class="submitdelete" data-kenvo-confirm="%2$s">%3$s</a>',
+				esc_url( $url ),
+				esc_attr__( 'Cancel this booking and email the visitor?', 'kenvo-calendar-booking' ),
+				esc_html__( 'Cancel booking', 'kenvo-calendar-booking' )
 			);
 		}
-		return parent::handle_row_actions( $item, $column_name, $primary );
+
+		/**
+		 * Filter the actions under a booking's date.
+		 *
+		 * @since 1.1.1
+		 *
+		 * @param string[] $actions Action key => link HTML, already escaped. Empty for past and cancelled bookings.
+		 * @param object   $item    Booking row.
+		 */
+		$actions = (array) apply_filters( 'kenvo_cb_booking_row_actions', $actions, $item );
+		return $actions ? $this->row_actions( $actions ) : parent::handle_row_actions( $item, $column_name, $primary );
 	}
 
 	/**
@@ -303,6 +324,16 @@ class Kenvo_CB_Bookings_Table extends WP_List_Table {
 					? '<a href="' . esc_url( $item->meeting_url ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( 'Join', 'kenvo-calendar-booking' ) . '</a>'
 					: '—';
 		}
-		return '';
+
+		/**
+		 * Filter the content of a column added with the kenvo_cb_bookings_columns filter.
+		 *
+		 * @since 1.1.1
+		 *
+		 * @param string $content     HTML, already escaped by the callback.
+		 * @param string $column_name Column key.
+		 * @param object $item        Booking row.
+		 */
+		return (string) apply_filters( 'kenvo_cb_bookings_column_content', '', $column_name, $item );
 	}
 }

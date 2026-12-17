@@ -272,6 +272,12 @@ class Kenvo_CB_Frontend {
 		$message .= '<p><button type="submit" class="button">' . esc_html__( 'Yes, cancel this booking', 'kenvo-calendar-booking' ) . '</button></p>';
 		$message .= '</form>';
 
-		wp_die( wp_kses_post( $message ), esc_html( $title ), array( 'response' => 200 ) );
+		// wp_kses_post() removes forms.
+		$allowed         = wp_kses_allowed_html( 'post' );
+		$allowed['form'] = array(
+			'method' => true,
+			'action' => true,
+		);
+		wp_die( wp_kses( $message, $allowed ), esc_html( $title ), array( 'response' => 200 ) );
 	}
 }

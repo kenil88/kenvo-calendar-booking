@@ -48,11 +48,15 @@ Filters:
 * `kenvo_cb_form_fields` ( `$fields`, `$meeting_type` ) – the booking form fields. Supported types: text, email, tel, textarea, select and checkbox.
 * `kenvo_cb_pre_create_booking` ( `null`, `$data`, `$request` ) – return a `WP_Error` to refuse a booking, or an array to set its `status` and add data such as `redirect_url` to the response.
 * `kenvo_cb_slots` ( `$slots`, `$date`, `$meeting_type` ) – the open times for a date.
-* `kenvo_cb_frontend_config` ( `$config` ) – the configuration passed to the booking widget.
+* `kenvo_cb_frontend_config` ( `$config` ) – the configuration passed to the booking widget. Set `price_label` on an entry of `types` to show a price next to the length of that meeting type.
 * `kenvo_cb_google_event` ( `$event`, `$booking` ) – the Google Calendar event before it is created.
 * `kenvo_cb_email` ( `$email` ) – an email before it is sent.
 * `kenvo_cb_attach_ics` ( `$attach`, `$booking` ) – whether to attach the calendar file to the visitor's confirmation email.
 * `kenvo_cb_bookings_query_args` ( `$args` ) – the query arguments of the bookings list, including `meeting_type_id`.
+* `kenvo_cb_bookings_query_clauses` ( `$clauses`, `$args` ) – the conditions of the bookings list query, as `where` (SQL with placeholders) and `params` (their values, in the same order).
+* `kenvo_cb_bookings_columns` ( `$columns` ) – the columns of the bookings list.
+* `kenvo_cb_bookings_column_content` ( `$content`, `$column_name`, `$booking` ) – the escaped HTML of a column added with `kenvo_cb_bookings_columns`.
+* `kenvo_cb_booking_row_actions` ( `$actions`, `$booking` ) – the links under a booking's date.
 * `kenvo_cb_admin_header_links` ( `$links` ) – the links in the admin header bar, as page slug => `label` and `url`.
 * `kenvo_cb_rate_limit` ( `$limit` ) – the maximum booking attempts per IP address per 10 minutes.
 
@@ -127,7 +131,10 @@ Google APIs Terms of Service: https://developers.google.com/terms
 * Fixed: the live preview on the Settings page now shows weekday names and real dates under the right weekdays.
 * Fixed: two visitors who submitted the same time at the same moment could both get it. Only the first booking is now saved, and the other visitor is asked to pick another time.
 * Fixed: searching from a later page of the bookings list could show an empty list.
+* Fixed: the cancel button on the email cancellation page did nothing.
 * New: hooks for developers to add filters to the bookings list and links to the admin header, listed under "Developer hooks".
+* New: hooks for developers to add columns, query conditions and row actions to the bookings list, listed under "Developer hooks".
+* New: the booking widget can show a price next to the length of a meeting type, for add-ons that set one.
 
 = 1.1.0 =
 * Redesigned booking widget and admin screens.

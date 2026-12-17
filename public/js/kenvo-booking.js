@@ -211,7 +211,9 @@
 	}
 
 	function formatMinutes( type ) {
-		return sprintf( t.minutes, type.duration );
+		var minutes = sprintf( t.minutes, type.duration );
+		// Add-ons can set price_label with the kenvo_cb_frontend_config filter.
+		return type.price_label ? type.price_label + ' · ' + minutes : minutes;
 	}
 
 	function currentTimezone( fallback ) {

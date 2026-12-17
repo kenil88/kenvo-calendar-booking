@@ -207,10 +207,27 @@ class Kenvo_CB_Bookings {
 			$params[] = $like;
 		}
 
+		/**
+		 * Filter the conditions of the bookings list query.
+		 *
+		 * Append a condition with placeholders to "where", and its values to "params" in the
+		 * same order. Never put values in the SQL itself.
+		 *
+		 * @since 1.1.1
+		 *
+		 * @param array $clauses { where: string[] joined with AND, params: array }.
+		 * @param array $args    Query arguments, including keys added with kenvo_cb_bookings_query_args.
+		 */
+		$clauses = (array) apply_filters( 'kenvo_cb_bookings_query_clauses', compact( 'where', 'params' ), $args );
+		if ( isset( $clauses['where'], $clauses['params'] ) ) {
+			$where  = (array) $clauses['where'];
+			$params = (array) $clauses['params'];
+		}
+
 		$where_sql = implode( ' AND ', $where );
 		$offset    = ( max( 1, (int) $args['paged'] ) - 1 ) * (int) $args['per_page'];
 
-		// $where_sql only contains placeholders and fixed SQL built above.
+		// $where_sql only contains placeholders and fixed SQL built above or by add-ons.
 		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$total = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM %i WHERE {$where_sql}", $params ) );
 		$items = $wpdb->get_results(
