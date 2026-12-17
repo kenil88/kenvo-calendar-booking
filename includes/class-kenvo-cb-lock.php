@@ -20,11 +20,6 @@ defined( 'ABSPATH' ) || exit;
 class Kenvo_CB_Lock {
 
 	/**
-	 * Option that holds the fallback lock, as "{timestamp}.{random}".
-	 */
-	const OPTION = 'kenvo_cb_booking_lock';
-
-	/**
 	 * Seconds to wait for the lock.
 	 */
 	const WAIT = 5;
@@ -63,12 +58,16 @@ class Kenvo_CB_Lock {
 	}
 
 	/**
-	 * Name of the MySQL lock.
+	 * Name of the MySQL lock, and of the option that holds the fallback lock.
+	 *
+	 * MySQL shares named locks between all databases on a server, so the name is different
+	 * for every site. It may have up to 64 characters.
 	 *
 	 * @return string
 	 */
-	private static function name() {
-		return 'kenvo_cb_booking_' . get_current_blog_id();
+	public static function key() {
+		global $wpdb;
+		return 'kenvo_cb_' . substr( md5( DB_NAME . '|' . $wpdb->prefix . '|' . get_current_blog_id() ), 0, 16 );
 	}
 
 	/**
@@ -80,7 +79,7 @@ class Kenvo_CB_Lock {
 		global $wpdb;
 
 		$suppress = $wpdb->suppress_errors();
-		$result   = $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK( %s, %d )', self::name(), self::WAIT ) );
+		$result   = $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK( %s, %d )', self::key(), self::WAIT ) );
 		$wpdb->suppress_errors( $suppress );
 
 		// Compare exactly: the SQLite drop-in has a GET_LOCK() that locks nothing and returns "1=1".
@@ -95,11 +94,11 @@ class Kenvo_CB_Lock {
 	 */
 	private static function release_named_lock() {
 		global $wpdb;
-		$wpdb->get_var( $wpdb->prepare( 'SELECT RELEASE_LOCK( %s )', self::name() ) );
+		$wpdb->get_var( $wpdb->prepare( 'SELECT RELEASE_LOCK( %s )', self::key() ) );
 	}
 
 	/**
-	 * Wait for the fallback lock.
+	 * Wait for the fallback lock: an option with the value "{timestamp}.{random}".
 	 *
 	 * Not add_option(): it overwrites a row that another request has just added, so both
 	 * would get the lock. INSERT IGNORE lets only one succeed, as in WP_Upgrader::create_lock().
@@ -113,13 +112,13 @@ class Kenvo_CB_Lock {
 		do {
 			$token = time() . '.' . wp_generate_password( 12, false );
 			$added = $wpdb->query(
-				$wpdb->prepare( "INSERT IGNORE INTO %i ( option_name, option_value, autoload ) VALUES ( %s, %s, 'no' )", $wpdb->options, self::OPTION, $token )
+				$wpdb->prepare( "INSERT IGNORE INTO %i ( option_name, option_value, autoload ) VALUES ( %s, %s, 'no' )", $wpdb->options, self::key(), $token )
 			);
 			if ( $added ) {
 				return $token;
 			}
 
-			$holder = (string) $wpdb->get_var( $wpdb->prepare( 'SELECT option_value FROM %i WHERE option_name = %s', $wpdb->options, self::OPTION ) );
+			$holder = (string) $wpdb->get_var( $wpdb->prepare( 'SELECT option_value FROM %i WHERE option_name = %s', $wpdb->options, self::key() ) );
 			if ( '' !== $holder && (int) $holder < time() - self::EXPIRY ) {
 				self::delete_option_lock( $holder );
 				continue;
@@ -140,7 +139,7 @@ class Kenvo_CB_Lock {
 		$wpdb->delete(
 			$wpdb->options,
 			array(
-				'option_name'  => self::OPTION,
+				'option_name'  => self::key(),
 				'option_value' => $token,
 			),
 			array( '%s', '%s' )
